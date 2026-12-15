@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tcpproxy (C11 / Linux epoll) · Схема работы — detra</title>
+<link rel="stylesheet" href="../../assets/fonts.css">
+<style>
+:root {
+    --bg: #080706;
+    --surface: #120F0D;
+    --surface-2: #1A1512;
+    --canvas-bg: #0B0908;
+    --ink: #F5F2ED;
+    --muted: #9E948C;
+    --code-ink: #E6DBD1;
+    --line: rgba(240, 154, 75, 0.16);
+    --line-strong: rgba(240, 154, 75, 0.34);
+    --violet: #E38B3A;
+    --violet-hi: #F5B16D;
+    --accent-ink: #0C0805;
+    --accent-dim: rgba(240, 154, 75, 0.18);
+    --ok: #34D399;
+    --warn: #FBBF24;
+}
+:root[data-pal="1"] {
+    --bg: #06090F;
+    --surface: #0D131D;
+    --surface-2: #131C2B;
+    --canvas-bg: #080C13;
+    --ink: #EEF5FB;
+    --muted: #8FA3B8;
+    --code-ink: #D4E4F4;
+    --line: rgba(92, 196, 248, 0.16);
+    --line-strong: rgba(92, 196, 248, 0.34);
+    --violet: #3EA9E8;
+    --violet-hi: #7AD2FF;
+    --accent-ink: #040C14;
+    --accent-dim: rgba(92, 196, 248, 0.18);
+}
+:root[data-pal="2"] {
+    --bg: #08080A;
+    --surface: #111115;
+    --surface-2: #19191F;
+    --canvas-bg: #0A0A0D;
+    --ink: #F4F3F0;
+    --muted: #93939E;
+    --code-ink: #DFDFE6;
+    --line: rgba(244, 243, 240, 0.14);
+    --line-strong: rgba(244, 243, 240, 0.30);
+    --violet: #EAE9E6;
+    --violet-hi: #FFFFFF;
+    --accent-ink: #09090B;
+    --accent-dim: rgba(244, 243, 240, 0.14);
+}
+* { box-sizing: border-box; }
+body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: 'Manrope', -apple-system, sans-serif; -webkit-font-smoothing: antialiased;
+}
+.wrap { max-width: 1220px; margin: 0 auto; padding: 0 clamp(14px, 3.5vw, 36px); }
+.topbar { border-bottom: 1px solid var(--line); background: var(--surface); }
+.topbar-in { height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.brand { font-family: ui-monospace, Menlo, monospace; font-size: 13px; font-weight: 700; color: var(--violet-hi); }
+.actions { display: flex; gap: 10px; }
+.btn {
+    padding: 7px 14px; border-radius: 8px; border: 1px solid var(--line-strong); background: var(--surface-2);
+    color: var(--ink); text-decoration: none; font-size: 12.5px; font-weight: 600; cursor: pointer; font-family: inherit;
+}
+.btn:hover { border-color: var(--violet-hi); }
+.btn.is-violet { background: var(--violet); border-color: var(--violet); color: var(--accent-ink); }
+
+.head { padding: 28px 0 18px; display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+.head h1 { margin: 0 0 6px; font-family: 'Unbounded', sans-serif; font-size: clamp(22px, 3vw, 34px); letter-spacing: -0.03em; }
+.head p { margin: 0; color: var(--muted); max-width: 62ch; font-size: 14.5px; }
+
+.mode-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+.mode-btn {
+    padding: 8px 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface);
+    color: var(--muted); font-family: ui-monospace, Menlo, monospace; font-size: 11.5px; cursor: pointer;
+}
+.mode-btn.is-active { border-color: var(--violet-hi); color: var(--ink); background: var(--accent-dim); }
+
+.stage {
+    background: var(--surface); border: 1px solid var(--line-strong); border-radius: 14px;
+    padding: 18px; margin-bottom: 18px;
+}
+canvas { display: block; width: 100%; height: 270px; border-radius: 10px; background: var(--canvas-bg); border: 1px solid var(--line); }
+
+.bottom-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); gap: 18px; padding-bottom: 44px; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.panel-head {
+    padding: 11px 16px; border-bottom: 1px solid var(--line); background: var(--surface-2);
+    font-family: ui-monospace, Menlo, monospace; font-size: 11px; color: var(--violet-hi);
+    display: flex; justify-content: space-between;
+}
+.pcap-log {
+    margin: 0; padding: 14px 16px; font-family: ui-monospace, Menlo, monospace; font-size: 11.5px;
+    line-height: 1.55; color: var(--code-ink); height: 220px; overflow-y: auto;
+}
+.code-pre {
+    margin: 0; padding: 14px 16px; font-family: ui-monospace, Menlo, monospace; font-size: 11.5px;
+    line-height: 1.5; color: var(--code-ink); overflow-x: auto; height: 220px;
+}
+@media (max-width: 860px) {
+    body { overflow-x: hidden; }
+    .topbar-in { height: auto; padding: 10px 0; flex-wrap: wrap; gap: 8px; }
+    .brand { font-size: 11.5px; }
+    .head { padding: 18px 0 14px; }
+    .head h1 { font-size: 22px; }
+    .head p { font-size: 13.5px; word-break: break-word; }
+    .mode-btn { font-size: 11px; padding: 7px 10px; width: 100%; text-align: left; }
+    .stage { padding: 10px; }
+    .bottom-grid { grid-template-columns: minmax(0, 1fr); }
+    .panel, .stage, .head > div { min-width: 0; max-width: 100%; }
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+    <div class="wrap topbar-in">
+        <span class="brand">detralattteee / tcpproxy · C11 · Linux epoll</span>
+        <div class="actions">
+            <a class="btn is-violet" href="https://github.com/detralattteee/tcpproxy" target="_blank" rel="noopener">GitHub Repo ↗</a>
+            <a class="btn" href="../../index.html">← В портфолио</a>
+        </div>
+    </div>
+</header>
+
+<main class="wrap">
+    <div class="head">
+        <div>
+            <h1>L4 / L7 TCP-прокси на C11</h1>
+            <p>Edge-triggered <code>epoll</code> + пул воркеров <code>SO_REUSEPORT</code>, маршрутизация по TLS SNI (<code>MSG_PEEK</code> без расшифровки), backpressure и синтез <code>.pcap</code> на лету через <code>libpcap</code>.</p>
+        </div>
+    </div>
+
+    <div class="mode-bar">
+        <button type="button" class="mode-btn is-active" data-mode="sni">0x16 TLS ClientHello (SNI → upstream-a)</button>
+        <button type="button" class="mode-btn" data-mode="http">HTTP/1.1 Host: static.local → upstream-b</button>
+        <button type="button" class="mode-btn" data-mode="bp">Backpressure (EAGAIN → EPOLLOUT throttle)</button>
+    </div>
+
+    <section class="stage">
+        <canvas id="netCanvas" width="1140" height="270"></canvas>
+    </section>
+
+    <section class="bottom-grid">
+        <div class="panel">
+            <div class="panel-head"><span>SYNTHETIC PCAP STREAM · DLT_EN10MB</span><span style="color:var(--ok)">● LIVE</span></div>
+            <pre class="pcap-log" id="pcapLog"></pre>
+        </div>
+        <div class="panel">
+            <div class="panel-head"><span>sni.c · ZERO-COPY TLS SNI PARSER</span><span>C11</span></div>
+            <pre class="code-pre">int tls_extract_sni(const unsigned char *buf, size_t len,
+                    char *out, size_t outsz) {
+    const unsigned char *p = buf, *end = buf + len;
+    if (!have(p, end, 5) || p[0] != 0x16) return -1;
+    unsigned rec_len = (p[3] << 8) | p[4];
+    p += 5;
+    const unsigned char *rec_end = p + rec_len;
+    if (rec_end > end) rec_end = end;
+    if (!have(p, rec_end, 4) || p[0] != 0x01) return -1;
+    // Skip ClientHello header, version(2), random(32)...
+    // Walk extensions -> 0x0000 Server Name Indication
+}</pre>
+        </div>
+    </section>
+</main>
+
+<script>
+(function () {
+    var qPal = new URLSearchParams(location.search).get('pal');
+    if (qPal && !document.documentElement.dataset.pal) document.documentElement.dataset.pal = qPal;
+
+    var NET_THEMES = {
+        '0': { edge: 'rgba(240, 154, 75, 0.26)', pkt: '#F5B16D', bp: '#FF6B4A', box: '#17120F', border: 'rgba(240, 154, 75, 0.34)', hiBorder: '#E38B3A', ink: '#F5F2ED', sub: '#9E948C' },
+        '1': { edge: 'rgba(92, 196, 248, 0.26)', pkt: '#7AD2FF', bp: '#FBBF24', box: '#0F1622', border: 'rgba(92, 196, 248, 0.36)', hiBorder: '#5CC4F8', ink: '#EEF5FB', sub: '#8FA3B8' },
+        '2': { edge: 'rgba(244, 243, 240, 0.22)', pkt: '#F4F3F0', bp: '#A8A8B2', box: '#151519', border: 'rgba(244, 243, 240, 0.28)', hiBorder: '#F4F3F0', ink: '#F4F3F0', sub: '#93939E' }
+    };
+
+    var canvas = document.getElementById('netCanvas');
+    var ctx = canvas.getContext('2d');
+    var pcapLog = document.getElementById('pcapLog');
+    var mode = 'sni';
+    var seq = 104200;
+
+    var nodes = [
+        { x: 0.11, y: 0.50, w: 150, h: 66, title: 'CLIENT TCP', sub: 'TLS / HTTP stream' },
+        { x: 0.34, y: 0.50, w: 170, h: 80, title: 'SO_REUSEPORT', sub: 'epoll(EPOLLET) · 4 cores' },
+        { x: 0.59, y: 0.50, w: 174, h: 80, title: 'MSG_PEEK L7', sub: 'TLS SNI / Host parser' },
+        { x: 0.86, y: 0.28, w: 164, h: 58, title: 'UPSTREAM A', sub: 'api.internal:443' },
+        { x: 0.86, y: 0.72, w: 164, h: 58, title: 'UPSTREAM B', sub: 'static.internal:80' }
+    ];
+
+    var packets = [];
+    function spawn() {
+        var target = mode === 'http' ? 4 : 3;
+        packets.push({ seg: 0, t: 0, target: target, bp: mode === 'bp' });
+        seq += 1400;
+        var line = mode === 'sni'
+            ? '[PCAP] eth(14)+ip(20)+tcp(20) seq=' + seq + ' TLS 0x16 SNI=api.internal -> core#' + (seq % 4) + ' csum16=OK'
+            : mode === 'http'
+            ? '[PCAP] eth(14)+ip(20)+tcp(20) seq=' + seq + ' HTTP Host:static.local -> upstream-b:80 csum16=OK'
+            : '[BACKPRESSURE] fd=' + (12 + (seq % 8)) + ' EAGAIN -> ep_mod(EPOLLOUT), pausing src read';
+        pcapLog.textContent = line + '\n' + pcapLog.textContent.split('\n').slice(0, 12).join('\n');
+    }
+
+    document.querySelectorAll('.mode-btn').forEach(function (b) {
+        b.addEventListener('click', function () {
+            document.querySelectorAll('.mode-btn').forEach(function (x) { x.classList.remove('is-active'); });
+            b.classList.add('is-active');
+            mode = b.dataset.mode;
+            spawn();
+        });
+    });
+
+    var lastSpawn = 0;
+    function frame(now) {
+        var r = canvas.getBoundingClientRect();
+        var dpr = Math.min(window.devicePixelRatio || 1, 2);
+        var w = Math.max(260, Math.round(r.width)), h = Math.round(r.height);
+        if (canvas.width !== w * dpr || canvas.height !== h * dpr) { canvas.width = w * dpr; canvas.height = h * dpr; }
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, w, h);
+
+        if (now - lastSpawn > 520) { lastSpawn = now; spawn(); }
+
+        var th = NET_THEMES[document.documentElement.dataset.pal || '0'] || NET_THEMES['0'];
+        var compact = w < 580;
+        var pos = compact
+            ? [
+                { x: 0.16, y: 0.28, w: Math.min(92, w * 0.28), h: 48, title: 'CLIENT', sub: 'TCP/TLS' },
+                { x: 0.50, y: 0.28, w: Math.min(104, w * 0.30), h: 48, title: 'EPOLL', sub: '4 cores' },
+                { x: 0.84, y: 0.28, w: Math.min(96, w * 0.28), h: 48, title: 'MSG_PEEK', sub: 'SNI / L7' },
+                { x: 0.30, y: 0.76, w: Math.min(126, w * 0.40), h: 48, title: 'UPSTREAM A', sub: 'api:443' },
+                { x: 0.72, y: 0.76, w: Math.min(126, w * 0.40), h: 48, title: 'UPSTREAM B', sub: 'static:80' }
+              ]
+            : nodes;
+
+        function pt(i) { return { x: pos[i].x * w, y: pos[i].y * h }; }
+        var edges = [[0,1],[1,2],[2,3],[2,4]];
+        edges.forEach(function (e) {
+            var a = pt(e[0]), b = pt(e[1]);
+            ctx.strokeStyle = th.edge;
+            ctx.lineWidth = 1.5;
+            ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+        });
+
+        for (var i = packets.length - 1; i >= 0; i--) {
+            var p = packets[i];
+            p.t += p.bp ? 0.014 : 0.026;
+            if (p.t >= 1) {
+                p.t = 0; p.seg++;
+                if (p.seg > 2) { packets.splice(i, 1); continue; }
+            }
+            var fromIdx = p.seg === 0 ? 0 : (p.seg === 1 ? 1 : 2);
+            var toIdx = p.seg === 0 ? 1 : (p.seg === 1 ? 2 : p.target);
+            var a = pt(fromIdx), b = pt(toIdx);
+            var px = a.x + (b.x - a.x) * p.t;
+            var py = a.y + (b.y - a.y) * p.t;
+            ctx.fillStyle = p.bp ? th.bp : th.pkt;
+            ctx.beginPath(); ctx.arc(px, py, compact ? 4 : 5, 0, Math.PI * 2); ctx.fill();
+        }
+
+        pos.forEach(function (n, idx) {
+            var cx = n.x * w, cy = n.y * h;
+            var x = cx - n.w / 2, y = cy - n.h / 2;
+            ctx.fillStyle = th.box;
+            ctx.strokeStyle = idx === 2 ? th.hiBorder : th.border;
+            ctx.lineWidth = 1.2;
+            ctx.beginPath(); ctx.roundRect(x, y, n.w, n.h, 8); ctx.fill(); ctx.stroke();
+
+            ctx.fillStyle = th.ink;
+            ctx.font = compact ? '700 10px ui-monospace, Menlo, monospace' : '700 12px ui-monospace, Menlo, monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText(n.title, cx, cy - (compact ? 2 : 4));
+            ctx.fillStyle = th.sub;
+            ctx.font = compact ? '500 9.5px Manrope, sans-serif' : '500 10.5px Manrope, sans-serif';
+            ctx.fillText(n.sub, cx, cy + (compact ? 12 : 15));
+        });
+
+        requestAnimationFrame(frame);
+    }
+    spawn();
+    requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
