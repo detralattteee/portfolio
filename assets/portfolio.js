@@ -5,260 +5,101 @@
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /* =========================================================
-     1. LIVE CONTROLLABLE WEBGL BAYER 8x8 SHADER + FPS TELEMETRY
+     1. FULL-BLEED ANIMATED WALLPAPER + AMBIENT EMBERS (NO CURSOR REACTION)
      ========================================================= */
+  const WALLPAPERS = [
+    { name: 'STUDIO',   url: './assets/wallpapers/wp-studio.jpg',   mono: false },
+    { name: 'FLAME',    url: './assets/wallpapers/wp-flame.jpg',    mono: false },
+    { name: 'TALISMAN', url: './assets/wallpapers/wp-talisman.jpg', mono: false },
+  ];
+
+  const PAL_DEFAULT_WP = { 2: 0, 0: 1, 1: 2 }; // MONO->STUDIO, EMBER->FLAME, ARCH->TALISMAN
+
   const shaderCfg = {
-    mode: 0,      // 0 = WAVE, 1 = VORTEX, 2 = GRID
-    cell: 3,      // 2..8 px
-    speed: 1.0,
-    intensity: 1.05,
-    palette: 0,   // 0 = EMBER (default), 1 = ARCH (arctic blue), 2 = MONO
-    glass: 0.80,  // Hyprland smoked window opacity (0.35..0.95)
+    mode: 0,      // 0 = STUDIO, 1 = FLAME, 2 = TALISMAN
+    blur: 14,     // 0..24 px frosted glass blur
+    speed: 0.6,   // 0..2.5x ember particle speed
+    intensity: 0.88, // wallpaper brightness
+    palette: 2,   // 2 = MONO (default with STUDIO), 0 = EMBER, 1 = ARCH
+    glass: 0.78,  // crisp smoked obsidian window opacity (0.30..0.92)
   };
 
   const canvas = document.getElementById('ditherCanvas');
+  const wpStage = document.getElementById('wallpaperStage');
+  const wpImgA = document.getElementById('wallpaperImgA');
+  const wpImgB = document.getElementById('wallpaperImgB');
+  const themeWave = document.getElementById('themeWave');
   const hudCoords = document.getElementById('shaderCoords');
   const hudFps = document.getElementById('shaderFps');
   const waybarBadge = document.getElementById('waybarShaderBadge');
+  let wpFrontIsA = true;
+  let lastWpUrl = WALLPAPERS[0].url;
+
+  // Silently preload secondary wallpapers so switching themes is instant
+  setTimeout(() => {
+    WALLPAPERS.slice(1).forEach((w) => {
+      const im = new Image();
+      im.src = w.url;
+    });
+  }, 600);
+
+  function triggerThemeWave(sourceEl) {
+    if (!themeWave || reducedMotion) return;
+    if (sourceEl && sourceEl.getBoundingClientRect) {
+      const r = sourceEl.getBoundingClientRect();
+      themeWave.style.setProperty('--wx', Math.round(r.left + r.width / 2) + 'px');
+      themeWave.style.setProperty('--wy', Math.round(r.top + r.height / 2) + 'px');
+    }
+    themeWave.classList.remove('is-rippling');
+    void themeWave.offsetWidth;
+    themeWave.classList.add('is-rippling');
+  }
 
   function initShader(el) {
-    const gl = el.getContext('webgl', {
-      alpha: false,
-      antialias: false,
-      depth: false,
-      stencil: false,
-      powerPreference: 'high-performance',
-    });
-    if (!gl) return null;
+    const ctx = el.getContext('2d');
+    if (!ctx) return null;
 
-    const vertSrc = `
-      attribute vec2 a_pos;
-      void main() { gl_Position = vec4(a_pos, 0.0, 1.0); }
-    `;
+    const PARTICLE_COLORS = [
+      ['255, 168, 88', '245, 118, 48', '255, 214, 150'], // EMBER fire sparks
+      ['82, 224, 168', '42, 178, 128', '175, 248, 218'], // JADE emerald sparks
+      ['236, 236, 242', '185, 185, 198', '255, 255, 255'], // MONO ash dust
+    ];
 
-    const fragSrc = `
-      precision highp float;
-
-      uniform vec2  u_res;
-      uniform float u_time;
-      uniform vec2  u_mouse;
-      uniform vec2  u_vel;
-      uniform vec3  u_ripple;
-      uniform float u_cell;
-      uniform float u_intensity;
-      uniform float u_mode;
-      uniform float u_palette;
-
-      float hash(vec2 p) {
-        p = fract(p * vec2(127.1, 311.7));
-        p += dot(p, p + 34.23);
-        return fract(p.x * p.y);
-      }
-
-      float noise(vec2 p) {
-        vec2 i = floor(p);
-        vec2 f = fract(p);
-        f = f * f * (3.0 - 2.0 * f);
-        return mix(
-          mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
-          mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x),
-          f.y
-        );
-      }
-
-      float fbm(vec2 p) {
-        float v = 0.0;
-        float a = 0.5;
-        mat2 rot = mat2(0.80, 0.60, -0.60, 0.80);
-        for (int i = 0; i < 4; i++) {
-          v += a * noise(p);
-          p = rot * p * 2.02 + vec2(2.3, 5.9);
-          a *= 0.5;
-        }
-        return v;
-      }
-
-      float bayer2(vec2 a) { a = floor(a); return fract(a.x * 0.5 + a.y * a.y * 0.75); }
-      float bayer4(vec2 a) { return bayer2(0.5 * a) * 0.25 + bayer2(a); }
-      float bayer8(vec2 a) { return bayer4(0.5 * a) * 0.25 + bayer2(a); }
-
-      void main() {
-        float cell = max(2.0, u_cell);
-        vec2 cellCoord = floor(gl_FragCoord.xy / cell);
-        vec2 uv = (cellCoord * cell + cell * 0.5) / u_res;
-        float aspect = u_res.x / max(u_res.y, 1.0);
-
-        vec2 p = (uv - 0.5) * vec2(aspect, 1.0);
-        vec2 mp = (u_mouse - 0.5) * vec2(aspect, 1.0);
-
-        float dist = length(p - mp);
-        float mouseAura = exp(-dist * dist * 4.2);
-        float wideAura  = exp(-dist * dist * 1.45);
-        vec2 warp = (p - mp) * mouseAura * 0.22 - u_vel * mouseAura * 0.38;
-
-        float clickWave = 0.0;
-        if (u_ripple.z > 0.0 && u_ripple.z < 1.0) {
-          vec2 rp = (u_ripple.xy - 0.5) * vec2(aspect, 1.0);
-          float rd = length(p - rp);
-          float rRad = u_ripple.z * 0.96;
-          clickWave = exp(-pow((rd - rRad) * 14.0, 2.0)) * (1.0 - u_ripple.z);
-          warp += normalize(p - rp + 0.0001) * clickWave * 0.09;
-        }
-
-        float t = u_time * 0.11;
-        float lum = 0.0;
-
-        if (u_mode < 0.5) {
-          vec2 fp = (p + warp) * 1.5;
-          float n1 = fbm(fp + vec2(t * 0.6, -t * 0.35));
-          float n2 = fbm(fp * 1.15 + vec2(n1 * 1.65) + vec2(-t * 0.25, t * 0.42));
-          float rib = p.y * 1.05 - p.x * 0.46 + (n1 - 0.5) * 0.85;
-          float ribbon = exp(-rib * rib * 4.4);
-          vec2 tr = p - vec2(0.52 * aspect, 0.38);
-          float corner = exp(-dot(tr, tr) * 1.9);
-          lum = ribbon * (0.38 + 0.48 * n2) * 0.84 + corner * (0.32 + 0.38 * n1) * 0.52;
-          lum += wideAura * (0.16 + 0.14 * n2) + mouseAura * (0.30 + 0.16 * n1);
-        } else if (u_mode < 1.5) {
-          vec2 vp = p - mp * 0.35 + warp;
-          float r = length(vp);
-          float ang = atan(vp.y, vp.x) + r * 3.2 - t * 2.2;
-          float spiral = 0.5 + 0.5 * sin(ang * 3.0 + fbm(vp * 2.2) * 3.5);
-          float ring = exp(-pow(r - 0.48, 2.0) * 5.0);
-          lum = (spiral * 0.54 + ring * 0.46) * exp(-r * 0.7) + mouseAura * 0.38;
-        } else {
-          vec2 gp = (p + warp) * 7.5;
-          float gx = 0.5 + 0.5 * sin(gp.x + sin(gp.y * 0.45 + t * 2.0));
-          float gy = 0.5 + 0.5 * cos(gp.y - cos(gp.x * 0.45 - t * 1.6));
-          float field = pow(gx * gy, 1.32);
-          lum = field * (0.40 + wideAura * 0.42) + mouseAura * 0.40;
-        }
-
-        lum = (lum + clickWave * 0.54) * u_intensity;
-        lum = clamp(smoothstep(0.08, 0.95, lum), 0.0, 0.92);
-
-        float threshold = bayer8(cellCoord);
-        float levels = 4.0;
-        float scaled = lum * levels;
-        float band = floor(scaled) + step(threshold, fract(scaled));
-        float q = clamp(band / levels, 0.0, 1.0);
-
-        vec3 c0 = vec3(0.024, 0.024, 0.031); // #060608
-        vec3 c1; vec3 c2; vec3 c3; vec3 c4;
-
-        if (u_palette < 0.5) {
-          // EMBER — Warm Tungsten / Burnt Copper on Obsidian
-          c1 = vec3(0.115, 0.052, 0.022);
-          c2 = vec3(0.255, 0.122, 0.048);
-          c3 = vec3(0.455, 0.235, 0.095);
-          c4 = vec3(0.725, 0.450, 0.225);
-        } else if (u_palette < 1.5) {
-          // ARCH — Deep Arctic Steel Blue
-          c1 = vec3(0.025, 0.075, 0.125);
-          c2 = vec3(0.055, 0.175, 0.285);
-          c3 = vec3(0.110, 0.320, 0.495);
-          c4 = vec3(0.260, 0.575, 0.785);
-        } else {
-          // MONO — Crisp Obsidian Monochrome
-          c1 = vec3(0.088, 0.088, 0.096);
-          c2 = vec3(0.175, 0.175, 0.190);
-          c3 = vec3(0.295, 0.295, 0.315);
-          c4 = vec3(0.455, 0.452, 0.480);
-        }
-
-        vec3 col = c0;
-        if (q > 0.88) col = c4;
-        else if (q > 0.62) col = c3;
-        else if (q > 0.36) col = c2;
-        else if (q > 0.12) col = c1;
-
-        gl_FragColor = vec4(col, 1.0);
-      }
-    `;
-
-    function compile(type, src) {
-      const sh = gl.createShader(type);
-      gl.shaderSource(sh, src);
-      gl.compileShader(sh);
-      if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
-        gl.deleteShader(sh);
-        return null;
-      }
-      return sh;
-    }
-
-    const vs = compile(gl.VERTEX_SHADER, vertSrc);
-    const fs = compile(gl.FRAGMENT_SHADER, fragSrc);
-    if (!vs || !fs) return null;
-
-    const prog = gl.createProgram();
-    gl.attachShader(prog, vs);
-    gl.attachShader(prog, fs);
-    gl.linkProgram(prog);
-    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null;
-    gl.useProgram(prog);
-
-    const buf = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]), gl.STATIC_DRAW);
-    const locPos = gl.getAttribLocation(prog, 'a_pos');
-    gl.enableVertexAttribArray(locPos);
-    gl.vertexAttribPointer(locPos, 2, gl.FLOAT, false, 0, 0);
-
-    const uRes = gl.getUniformLocation(prog, 'u_res');
-    const uTime = gl.getUniformLocation(prog, 'u_time');
-    const uMouse = gl.getUniformLocation(prog, 'u_mouse');
-    const uVel = gl.getUniformLocation(prog, 'u_vel');
-    const uRipple = gl.getUniformLocation(prog, 'u_ripple');
-    const uCell = gl.getUniformLocation(prog, 'u_cell');
-    const uIntensity = gl.getUniformLocation(prog, 'u_intensity');
-    const uMode = gl.getUniformLocation(prog, 'u_mode');
-    const uPalette = gl.getUniformLocation(prog, 'u_palette');
-
-    const ptr = { x: 0.65, y: 0.55, tx: 0.65, ty: 0.55, vx: 0, vy: 0, active: false };
-    const ripple = { x: 0.5, y: 0.5, age: 2.0 };
-    let simTime = 0;
+    let w = 1, h = 1, dpr = 1;
     let lastNow = performance.now();
     let fpsFrames = 0;
     let fpsStamp = lastNow;
     let rafId = 0;
 
+    function spawn(randomY) {
+      return {
+        x: Math.random() * w,
+        y: randomY ? Math.random() * h : h + 10 + Math.random() * 60,
+        r: 0.9 + Math.random() * 2.4,
+        vy: 14 + Math.random() * 34,
+        vx: (Math.random() - 0.5) * 14,
+        phase: Math.random() * Math.PI * 2,
+        alpha: 0.22 + Math.random() * 0.52,
+        ci: Math.floor(Math.random() * 3),
+      };
+    }
+
+    const particles = [];
+
     function resize() {
-      const w = Math.max(1, Math.floor(window.innerWidth));
-      const h = Math.max(1, Math.floor(window.innerHeight));
-      el.width = w;
-      el.height = h;
-      gl.viewport(0, 0, w, h);
-      gl.uniform2f(uRes, w, h);
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      w = Math.max(1, window.innerWidth);
+      h = Math.max(1, window.innerHeight);
+      el.width = Math.floor(w * dpr);
+      el.height = Math.floor(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (!particles.length) {
+        for (let i = 0; i < 42; i++) particles.push(spawn(true));
+      }
       if (reducedMotion) render(performance.now());
     }
 
     window.addEventListener('resize', resize, { passive: true });
-    window.addEventListener(
-      'pointermove',
-      (e) => {
-        ptr.tx = e.clientX / Math.max(window.innerWidth, 1);
-        ptr.ty = 1.0 - e.clientY / Math.max(window.innerHeight, 1);
-        ptr.active = true;
-        if (hudCoords) {
-          hudCoords.textContent =
-            'X:' + String(Math.round(e.clientX)).padStart(4, '0') + ' Y:' + String(Math.round(e.clientY)).padStart(4, '0');
-        }
-      },
-      { passive: true }
-    );
-    window.addEventListener('pointerleave', () => { ptr.active = false; }, { passive: true });
-    window.addEventListener(
-      'pointerdown',
-      (e) => {
-        if (reducedMotion) return;
-        if (!e.target.closest('.os-win') && !e.target.closest('.dock') && !e.target.closest('.waybar')) {
-          ripple.x = e.clientX / Math.max(window.innerWidth, 1);
-          ripple.y = 1.0 - e.clientY / Math.max(window.innerHeight, 1);
-          ripple.age = 0.001;
-        }
-      },
-      { passive: true }
-    );
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden && !reducedMotion && !rafId) {
         lastNow = performance.now();
@@ -271,7 +112,6 @@
     function render(now) {
       const dt = Math.min((now - lastNow) * 0.001, 0.05);
       lastNow = now;
-      simTime += dt * shaderCfg.speed;
 
       fpsFrames += 1;
       if (now - fpsStamp >= 500) {
@@ -281,28 +121,33 @@
         fpsStamp = now;
       }
 
-      if (!ptr.active) {
-        ptr.tx = 0.62 + Math.cos(simTime * 0.25) * 0.16;
-        ptr.ty = 0.56 + Math.sin(simTime * 0.31) * 0.14;
+      ctx.clearRect(0, 0, w, h);
+      if (shaderCfg.speed <= 0.01) return;
+
+      const pal = PARTICLE_COLORS[shaderCfg.palette] || PARTICLE_COLORS[0];
+      const sp = shaderCfg.speed;
+
+      for (let i = 0; i < particles.length; i++) {
+        const pt = particles[i];
+        pt.y -= pt.vy * sp * dt;
+        pt.phase += dt * 1.4 * sp;
+        pt.x += (pt.vx + Math.sin(pt.phase) * 12) * sp * dt;
+        if (pt.y < -20 || pt.x < -30 || pt.x > w + 30) {
+          particles[i] = spawn(false);
+          continue;
+        }
+        const fade = Math.min(1, pt.y / (h * 0.22)) * Math.min(1, (h - pt.y) / (h * 0.12));
+        const a = Math.max(0, pt.alpha * fade * (0.7 + 0.3 * Math.sin(pt.phase * 1.8)));
+        const rgb = pal[pt.ci];
+        const grad = ctx.createRadialGradient(pt.x, pt.y, 0, pt.x, pt.y, pt.r * 3.4);
+        grad.addColorStop(0, `rgba(${rgb}, ${a.toFixed(3)})`);
+        grad.addColorStop(0.4, `rgba(${rgb}, ${(a * 0.45).toFixed(3)})`);
+        grad.addColorStop(1, `rgba(${rgb}, 0)`);
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, pt.r * 3.4, 0, Math.PI * 2);
+        ctx.fill();
       }
-      const px = ptr.x;
-      const py = ptr.y;
-      ptr.x += (ptr.tx - ptr.x) * 0.09;
-      ptr.y += (ptr.ty - ptr.y) * 0.09;
-      ptr.vx = ptr.vx * 0.84 + (ptr.x - px) * 4.5;
-      ptr.vy = ptr.vy * 0.84 + (ptr.y - py) * 4.5;
-
-      if (ripple.age < 1.2) ripple.age += 0.018;
-
-      gl.uniform1f(uTime, simTime);
-      gl.uniform2f(uMouse, ptr.x, ptr.y);
-      gl.uniform2f(uVel, ptr.vx, ptr.vy);
-      gl.uniform3f(uRipple, ripple.x, ripple.y, ripple.age);
-      gl.uniform1f(uCell, shaderCfg.cell);
-      gl.uniform1f(uIntensity, shaderCfg.intensity);
-      gl.uniform1f(uMode, shaderCfg.mode);
-      gl.uniform1f(uPalette, shaderCfg.palette);
-      gl.drawArrays(gl.TRIANGLES, 0, 6);
     }
 
     function loop(now) {
@@ -318,11 +163,15 @@
     if (!reducedMotion) rafId = requestAnimationFrame(loop);
 
     return {
-      pulse(nx, ny) {
-        ripple.x = typeof nx === 'number' ? nx : 0.52;
-        ripple.y = typeof ny === 'number' ? ny : 0.52;
-        ripple.age = 0.001;
-        if (reducedMotion) render(performance.now());
+      pulse() {
+        for (let i = 0; i < 16; i++) {
+          const p = spawn(false);
+          p.y = h * (0.72 + Math.random() * 0.28);
+          p.vy *= 1.6;
+          p.alpha = 0.72;
+          particles.push(p);
+        }
+        if (particles.length > 72) particles.splice(0, particles.length - 72);
       },
       redraw() {
         if (reducedMotion) render(performance.now());
@@ -333,8 +182,19 @@
   const shaderApi = canvas ? initShader(canvas) : null;
 
   function syncShaderUI() {
-    const modeNames = ['WAVE', 'VORTEX', 'GRID'];
-    if (waybarBadge) waybarBadge.textContent = modeNames[shaderCfg.mode] + ' · ' + shaderCfg.cell + 'PX';
+    const wp = WALLPAPERS[shaderCfg.mode] || WALLPAPERS[0];
+    if (wpImgA && wpImgB && wp.url !== lastWpUrl) {
+      const nextEl = wpFrontIsA ? wpImgB : wpImgA;
+      const prevEl = wpFrontIsA ? wpImgA : wpImgB;
+      nextEl.style.backgroundImage = `url('${wp.url}')`;
+      nextEl.classList.add('is-active');
+      prevEl.classList.remove('is-active');
+      wpFrontIsA = !wpFrontIsA;
+      lastWpUrl = wp.url;
+    }
+    if (wpStage) wpStage.classList.toggle('is-mono', wp.mono);
+    if (waybarBadge) waybarBadge.textContent = wp.name + ' · ' + Math.round(shaderCfg.glass * 100) + '%';
+    if (hudCoords) hudCoords.textContent = 'HYPRPAPER';
     document.body.dataset.pal = String(shaderCfg.palette);
 
     document.querySelectorAll('[data-shader-mode]').forEach((b) => {
@@ -347,16 +207,18 @@
     const speedOut = document.getElementById('valSpeed');
     const intOut = document.getElementById('valInt');
     const glassOut = document.getElementById('valGlass');
-    if (cellOut) cellOut.textContent = shaderCfg.cell + 'px';
+    if (cellOut) cellOut.textContent = shaderCfg.blur + 'px';
     if (speedOut) speedOut.textContent = shaderCfg.speed.toFixed(1) + 'x';
     if (intOut) intOut.textContent = Math.round(shaderCfg.intensity * 100) + '%';
     if (glassOut) glassOut.textContent = Math.round(shaderCfg.glass * 100) + '%';
     document.documentElement.style.setProperty('--win-alpha', String(shaderCfg.glass));
+    document.documentElement.style.setProperty('--win-blur', shaderCfg.blur + 'px');
+    document.documentElement.style.setProperty('--wp-bright', String(shaderCfg.intensity));
     const rCell = document.getElementById('rngCell');
     const rSpeed = document.getElementById('rngSpeed');
     const rInt = document.getElementById('rngInt');
     const rGlass = document.getElementById('rngGlass');
-    if (rCell) rCell.value = String(shaderCfg.cell);
+    if (rCell) rCell.value = String(shaderCfg.blur);
     if (rSpeed) rSpeed.value = String(shaderCfg.speed);
     if (rInt) rInt.value = String(shaderCfg.intensity);
     if (rGlass) rGlass.value = String(shaderCfg.glass);
@@ -374,15 +236,21 @@
   });
   document.querySelectorAll('[data-shader-pal]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      shaderCfg.palette = Number(btn.dataset.shaderPal);
+      const nextPal = Number(btn.dataset.shaderPal);
+      shaderCfg.palette = nextPal;
+      if (typeof PAL_DEFAULT_WP[nextPal] === 'number') {
+        shaderCfg.mode = PAL_DEFAULT_WP[nextPal];
+      }
       syncShaderUI();
+      triggerThemeWave(btn);
+      if (shaderApi) shaderApi.pulse();
     });
   });
   const rngCell = document.getElementById('rngCell');
   const rngSpeed = document.getElementById('rngSpeed');
   const rngInt = document.getElementById('rngInt');
   const rngGlass = document.getElementById('rngGlass');
-  if (rngCell) rngCell.addEventListener('input', () => { shaderCfg.cell = Number(rngCell.value); syncShaderUI(); });
+  if (rngCell) rngCell.addEventListener('input', () => { shaderCfg.blur = Number(rngCell.value); syncShaderUI(); });
   if (rngSpeed) rngSpeed.addEventListener('input', () => { shaderCfg.speed = Number(rngSpeed.value); syncShaderUI(); });
   if (rngInt) rngInt.addEventListener('input', () => { shaderCfg.intensity = Number(rngInt.value); syncShaderUI(); });
   if (rngGlass) rngGlass.addEventListener('input', () => { shaderCfg.glass = Number(rngGlass.value); syncShaderUI(); });
@@ -390,7 +258,7 @@
   const pulseBtn = document.getElementById('shaderPulseBtn');
   if (pulseBtn) {
     pulseBtn.addEventListener('click', () => {
-      if (shaderApi) shaderApi.pulse(0.5 + (Math.random() - 0.5) * 0.25, 0.5 + (Math.random() - 0.5) * 0.25);
+      if (shaderApi) shaderApi.pulse();
     });
   }
 
@@ -474,6 +342,7 @@
 
   if (pFrame) {
     pFrame.addEventListener('load', () => {
+      pFrame.classList.remove('is-loading');
       try {
         const doc = pFrame.contentDocument;
         if (doc) {
@@ -518,6 +387,7 @@
       if (pReloadBtn) pReloadBtn.hidden = false;
       if (pZoomBtn) pZoomBtn.hidden = false;
       if (pFrame && pFrame.getAttribute('src') !== item.embedUrl) {
+        pFrame.classList.add('is-loading');
         pFrame.src = item.embedUrl;
       }
     } else {
@@ -707,23 +577,21 @@
     const rect = desktopEl ? desktopEl.getBoundingClientRect() : { width: window.innerWidth, height: window.innerHeight - 104 };
     const W = Math.max(rect.width, 960);
     const H = Math.max(rect.height, 560);
-    const pad = 16;
-    const gap = 12;
+    const pad = 24;
+    const gap = 16;
     const innerW = W - pad * 2;
     const innerH = H - pad * 2;
 
     if (presetName === 'desktop') {
-      const leftW = Math.round(innerW * 0.39);
+      const leftW = Math.round(innerW * 0.36);
       const rightW = innerW - leftW - gap;
-      const topLeftH = Math.round(innerH * 0.48);
+      const topLeftH = Math.max(398, Math.round(innerH * 0.56));
       const botLeftH = innerH - topLeftH - gap;
-      const botRightH = Math.max(158, Math.min(184, Math.round(innerH * 0.25)));
-      const topRightH = innerH - botRightH - gap;
 
       setWinBox('profile', pad, pad, leftW, topLeftH, true);
       setWinBox('terminal', pad, pad + topLeftH + gap, leftW, botLeftH, true);
-      setWinBox('projects', pad + leftW + gap, pad, rightW, topRightH, true);
-      setWinBox('shader', pad + leftW + gap, pad + topRightH + gap, rightW, botRightH, true);
+      setWinBox('projects', pad + leftW + gap, pad, rightW, innerH, true);
+      setWinBox('shader', pad + Math.round((innerW - 580) / 2), pad + Math.round((innerH - 220) / 2), 580, 220, false);
       setWinBox('contact', pad + Math.round((innerW - 520) / 2), pad + Math.round((innerH - 340) / 2), 520, 340, false);
       focusWindow('projects');
     } else if (presetName === 'focus') {
@@ -973,9 +841,9 @@
         termPrint(['Попробуй: open cleanstation | kronos | orderflow | tcpproxy'], 't-warn');
       }
     } else if (head === 'shader') {
-      if (arg === 'wave') { shaderCfg.mode = 0; syncShaderUI(); if (shaderApi) shaderApi.pulse(); termPrint(['shader.mode = WAVE'], 't-ok'); }
-      else if (arg === 'vortex') { shaderCfg.mode = 1; syncShaderUI(); if (shaderApi) shaderApi.pulse(); termPrint(['shader.mode = VORTEX'], 't-ok'); }
-      else if (arg === 'grid') { shaderCfg.mode = 2; syncShaderUI(); if (shaderApi) shaderApi.pulse(); termPrint(['shader.mode = GRID'], 't-ok'); }
+      if (arg === 'wave' || arg === 'silk') { shaderCfg.mode = 0; syncShaderUI(); if (shaderApi) shaderApi.pulse(); termPrint(['shader.mode = SILK'], 't-ok'); }
+      else if (arg === 'vortex' || arg === 'aurora') { shaderCfg.mode = 1; syncShaderUI(); if (shaderApi) shaderApi.pulse(); termPrint(['shader.mode = AURORA'], 't-ok'); }
+      else if (arg === 'grid' || arg === 'orbit') { shaderCfg.mode = 2; syncShaderUI(); if (shaderApi) shaderApi.pulse(); termPrint(['shader.mode = ORBIT'], 't-ok'); }
       else if (arg === 'ember') { shaderCfg.palette = 0; syncShaderUI(); termPrint(['shader.palette = EMBER'], 't-ok'); }
       else if (arg === 'arch') { shaderCfg.palette = 1; syncShaderUI(); termPrint(['shader.palette = ARCH'], 't-ok'); }
       else if (arg === 'mono') { shaderCfg.palette = 2; syncShaderUI(); termPrint(['shader.palette = MONO'], 't-ok'); }
@@ -1173,40 +1041,40 @@
     });
   });
 
-  // Anime iris + hair + manga screentone palettes synced with EMBER / ARCH / MONO
+  // Anime iris + hair palettes matched to FLAME (ruby eyes + black hair) & TALISMAN (icy-cyan eyes + emerald hair)
   const EYE_THEMES = [
     {
-      name: 'EMBER',
-      limbus: [68, 24, 10],
-      irisDark: [148, 52, 16],
-      irisMid: [228, 122, 42],
-      irisBright: [255, 198, 118],
-      glowCrescent: [255, 232, 178],
-      pupilCore: [10, 5, 4],
-      pupilSpark: [255, 186, 102],
+      name: 'FLAME · RUBY',
+      limbus: [62, 10, 14],
+      irisDark: [152, 18, 26],
+      irisMid: [232, 42, 48],
+      irisBright: [255, 138, 104],
+      glowCrescent: [255, 218, 184],
+      pupilCore: [10, 4, 5],
+      pupilSpark: [255, 166, 92],
       skinTone: [122, 104, 96],
-      hairDark: [64, 52, 48],
-      hairLight: [148, 114, 92],
-      liner: [242, 234, 226],
-      catchTint: [255, 250, 242],
+      hairDark: [26, 24, 26],
+      hairLight: [82, 48, 40],
+      liner: [244, 234, 228],
+      catchTint: [255, 250, 244],
     },
     {
-      name: 'ARCH',
-      limbus: [10, 42, 74],
-      irisDark: [18, 92, 152],
-      irisMid: [58, 172, 242],
-      irisBright: [146, 224, 255],
-      glowCrescent: [218, 246, 255],
-      pupilCore: [3, 8, 15],
-      pupilSpark: [140, 224, 255],
-      skinTone: [98, 112, 124],
-      hairDark: [46, 56, 68],
-      hairLight: [112, 150, 182],
-      liner: [236, 246, 252],
-      catchTint: [244, 252, 255],
+      name: 'TALISMAN · ICE',
+      limbus: [14, 56, 54],
+      irisDark: [32, 128, 122],
+      irisMid: [112, 216, 208],
+      irisBright: [200, 248, 244],
+      glowCrescent: [238, 255, 254],
+      pupilCore: [4, 14, 14],
+      pupilSpark: [236, 74, 78],
+      skinTone: [106, 122, 118],
+      hairDark: [18, 66, 52],
+      hairLight: [48, 152, 116],
+      liner: [234, 248, 246],
+      catchTint: [246, 255, 255],
     },
     {
-      name: 'MONO',
+      name: 'CLEAN STATION',
       limbus: [42, 42, 48],
       irisDark: [96, 96, 106],
       irisMid: [172, 172, 184],
@@ -1224,7 +1092,12 @@
 
   function syncEyeThemeTag() {
     const th = EYE_THEMES[shaderCfg.palette] || EYE_THEMES[0];
-    if (eyeThemeTagEl) eyeThemeTagEl.textContent = 'IRIS: ' + th.name + ' · клик — моргнуть';
+    if (eyeThemeTagEl) {
+      eyeThemeTagEl.textContent =
+        shaderCfg.palette === 2
+          ? 'BRAND: CLEAN STATION · MONO'
+          : 'EYE: ' + th.name + ' · клик — моргнуть';
+    }
   }
 
   function lerp3(a, b, t) {
@@ -1377,6 +1250,71 @@
       ctx.font = '500 ' + fontSize.toFixed(1) + 'px "JetBrains Mono", ui-monospace, monospace';
       ctx.textBaseline = 'top';
 
+      // MONO mode: render the authentic interlocking Clean Station chain-link emblem in monochrome ASCII
+      if (shaderCfg.palette === 2) {
+        if (eyeAnglesEl) eyeAnglesEl.textContent = 'CLEANSTATIONMUSIC.RU · 60 FPS';
+        const s = Math.min(state.w * 0.44, state.h * 0.68);
+        const cx0 = state.w * 0.5;
+        const cy0 = state.h * 0.46;
+        const t = now * 0.0014;
+        const sheenPos = ((t * 0.55) % 3.2) - 1.6;
+        const LOGO_RAMP = ' .:-=+*#%@';
+
+        function capsuleRingSDF(px, py, cx, halfSeg, rMid, halfThick) {
+          const lx = px - cx;
+          const clampedX = Math.max(-halfSeg, Math.min(halfSeg, lx));
+          const dCenter = Math.hypot(lx - clampedX, py);
+          return Math.abs(dCenter - rMid) - halfThick;
+        }
+
+        const shiftX = 0.34;
+        const halfSeg = 0.21;
+        const rMid = 0.35;
+        const halfThick = 0.115;
+        const gapPad = 0.048;
+
+        for (let r = 0; r < rows; r++) {
+          const py = offY + r * cellH;
+          const ny = (py + cellH * 0.5 - cy0) / s;
+          for (let c = 0; c < cols; c++) {
+            const px = offX + c * cellW;
+            const nx = (px + cellW * 0.5 - cx0) / s;
+
+            const dL = capsuleRingSDF(nx, ny, -shiftX, halfSeg, rMid, halfThick);
+            const dR = capsuleRingSDF(nx, ny,  shiftX, halfSeg, rMid, halfThick);
+
+            // True over/under interlock: top crossing L over R, bottom crossing R over L
+            const inL = dL <= 0 && !(ny > 0.02 && dR < gapPad);
+            const inR = dR <= 0 && !(ny < -0.02 && dL < gapPad);
+
+            if (inL || inR) {
+              const d = inL ? dL : dR;
+              const edge = smoothstep(0.0, -halfThick * 0.85, d);
+              const sheen = Math.exp(-Math.pow((nx * 0.85 + ny * 0.55) - sheenPos, 2) * 14.0);
+              const wave = 0.5 + 0.5 * Math.sin(nx * 5.0 - t * 1.4 + ny * 2.0);
+              const lum = Math.min(1, 0.50 + edge * 0.36 + sheen * 0.34 + wave * 0.06);
+              const ch = LOGO_RAMP[Math.min(LOGO_RAMP.length - 1, Math.floor(lum * (LOGO_RAMP.length - 1)))];
+              const v = Math.round(135 + lum * 116);
+              ctx.fillStyle = `rgb(${v},${v},${Math.min(255, v + 4)})`;
+              ctx.fillText(ch, px, py);
+            } else if ((r + c) % 4 === 0 && Math.abs(nx) < 1.35 && Math.abs(ny) < 0.78) {
+              const bgA = 0.07 + 0.04 * Math.sin(t + nx * 2.2 + ny * 1.8);
+              ctx.fillStyle = `rgba(210, 210, 220, ${bgA.toFixed(3)})`;
+              ctx.fillText('·', px, py);
+            }
+          }
+        }
+
+        // Crisp Clean Station mono caption below the emblem
+        ctx.save();
+        ctx.font = '600 ' + Math.max(9.5, Math.min(11.5, state.w * 0.026)).toFixed(1) + 'px "JetBrains Mono", ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = 'rgba(244, 243, 240, 0.72)';
+        ctx.fillText('C L E A N   S T A T I O N', cx0, cy0 + s * 0.64);
+        ctx.restore();
+        return;
+      }
+
       // Expressive manga close-up face proportions (adapts cleanly to portrait mobile cut-in!)
       const isPortrait = state.h > state.w * 1.08;
       const scale = isPortrait ? state.w * 0.49 : Math.min(state.w * 0.44, state.h * 0.80);
@@ -1393,9 +1331,10 @@
       const gazeY = state.pitch * 0.34;
       const blink = state.blink;
 
-      // Large iconic anime vertical-oval iris (fills height cleanly between lids)
-      const irisRX = 0.335;
-      const irisRY = 0.385;
+      // Distinct character geometry: FLAME (fierce slanted tsurime + vertical slit) vs TALISMAN (wide hypnotic gaze + concentric rune rings)
+      const isTalisman = shaderCfg.palette === 1;
+      const irisRX = isTalisman ? 0.355 : 0.315;
+      const irisRY = isTalisman ? 0.395 : 0.355;
       const pScale = state.pupilScale;
 
       // Iconic twin anime specular catchlights
@@ -1463,18 +1402,20 @@
           const rightHairEdge = cheekX + 0.045 + Math.sin(fy * 6.0 + 0.4) * 0.025;
           const inHairRight = fx > rightHairEdge;
 
-          // Layered manga fringe at top of forehead (cleanly clears the eyebrow!)
-          const topFringe = -0.52 + Math.sin(fx * 6.2 + 0.4) * 0.055 + Math.cos(fx * 12.5) * 0.025;
+          // Layered manga fringe: FLAME has heavy jagged samurai bangs; TALISMAN has center-parted sweeping curtains
+          const topFringe = isTalisman
+            ? -0.58 + Math.abs(fx) * 0.14 + Math.sin(fx * 5.0) * 0.035
+            : -0.46 + Math.sin(fx * 10.5 + 0.5) * 0.055 + Math.cos(fx * 18.0) * 0.02;
           const inTopHair = fy < topFringe;
 
-          // Two slender pointed anime bang locks sweeping lightly over the temples (stop above brow/lid!)
-          const bang1X = -0.50 + (fy + 0.68) * 0.34;
-          const bang1W = Math.max(0, 0.14 - (fy + 0.68) * 0.42);
-          const inBang1 = fy < -0.35 && Math.abs(fx - bang1X) < bang1W;
+          // Character-specific bangs
+          const bang1X = isTalisman ? -0.56 + (fy + 0.68) * 0.22 : -0.32 + (fy + 0.65) * 0.18;
+          const bang1W = Math.max(0, (isTalisman ? 0.15 : 0.11) - (fy + 0.68) * 0.38);
+          const inBang1 = fy < (isTalisman ? -0.32 : -0.26) && Math.abs(fx - bang1X) < bang1W;
 
-          const bang2X = 0.50 - (fy + 0.68) * 0.28;
-          const bang2W = Math.max(0, 0.15 - (fy + 0.68) * 0.44);
-          const inBang2 = fy < -0.35 && Math.abs(fx - bang2X) < bang2W;
+          const bang2X = isTalisman ? 0.56 - (fy + 0.68) * 0.22 : 0.48 - (fy + 0.68) * 0.26;
+          const bang2W = Math.max(0, (isTalisman ? 0.16 : 0.14) - (fy + 0.68) * 0.40);
+          const inBang2 = fy < -0.32 && Math.abs(fx - bang2X) < bang2W;
 
           const inHair = inHairLeft || inHairRight || inTopHair || inBang1 || inBang2;
 
@@ -1491,17 +1432,23 @@
             const ex = (x - 0.02) / 0.72;
             const exSq = ex * ex;
 
-            // Sharp expressive arched anime eyebrow cleanly visible below bangs
-            const browY = -0.39 - 0.068 * (1 - Math.min(1, exSq)) + 0.052 * ex;
-            const browThick = 0.028 * (1 - Math.abs(ex) * 0.36);
+            // Character-specific brow: FLAME has sharp fierce battle brow; TALISMAN has high calm arched brow
+            const browY = isTalisman
+              ? -0.45 - 0.072 * (1 - Math.min(1, exSq)) + 0.042 * ex
+              : -0.34 - 0.038 * (1 - Math.min(1, exSq)) - 0.092 * ex;
+            const browThick = (isTalisman ? 0.022 : 0.032) * (1 - Math.abs(ex) * 0.34);
             const onBrow = Math.abs(x - 0.02) < 0.78 && Math.abs(y - browY) < browThick;
 
             if (exSq < 1.0) {
-              // Crisp stylized anime upper curve + sleek slightly-upturned lower lid
-              const archTop = Math.pow(1 - exSq, 0.54);
-              const archBot = Math.pow(1 - exSq, 0.76);
-              const baseTop = -0.31 * archTop - 0.055 * ex;
-              const baseBot = 0.23 * archBot - 0.052 * ex;
+              // Distinct eyelid silhouette: FLAME = narrow slanted tsurime squint; TALISMAN = wide hypnotic almond
+              const archTop = Math.pow(1 - exSq, isTalisman ? 0.48 : 0.60);
+              const archBot = Math.pow(1 - exSq, isTalisman ? 0.66 : 0.82);
+              const baseTop = isTalisman
+                ? -0.37 * archTop - 0.022 * ex
+                : -0.24 * archTop - 0.110 * ex;
+              const baseBot = isTalisman
+                ? 0.28 * archBot - 0.018 * ex
+                : 0.175 * archBot - 0.090 * ex;
               const span = baseBot - baseTop;
               const effTop = baseTop + span * blink * 0.96;
               const effBot = baseBot - span * blink * 0.04;
@@ -1529,66 +1476,92 @@
                   rgb = th.catchTint;
                   alpha = 0.96;
                 } else if (ir < 1.0) {
-                  // STYLIZED ANIME IRIS + 4-POINT STAR-CROSSHAIR PUPIL + CONCENTRIC RINGS
+                  // Character-specific pupil & iris architecture
                   const ang = Math.atan2(iy, ix);
                   const ax = Math.abs(ix);
                   const ay = Math.abs(iy);
 
-                  // Crisp 4-point star-diamond pupil silhouette
-                  const starDist = (ax * 1.28 + ay * 0.90) - 0.36 * Math.min(ax, ay);
-                  const pupilLim = 0.46 * pScale;
-
-                  if (starDist < pupilLim) {
-                    // Glowing thin 4-point anime star crosshair inside the dark pupil!
-                    const onCrossH = ay < 0.055 && ax < 0.26 * pScale;
-                    const onCrossV = ax < 0.068 && ay < 0.30 * pScale;
-                    const centerCore = Math.hypot(ix * 1.2, iy) < 0.085;
-
-                    if (centerCore) {
-                      ch = '+';
-                      rgb = th.catchTint;
-                      alpha = 1.0;
-                    } else if (onCrossH || onCrossV) {
-                      ch = onCrossV && !onCrossH ? '|' : '-';
-                      rgb = th.glowCrescent;
-                      alpha = 0.94;
-                    } else if (starDist > pupilLim - 0.075) {
-                      ch = ax > ay ? ':' : '.';
-                      rgb = th.pupilSpark;
-                      alpha = 0.86;
+                  if (isTalisman) {
+                    // TALISMAN: circular hypnotic pupil with crimson talisman dot + 2 crisp mystic concentric rings
+                    const pLim = 0.33 * pScale;
+                    if (ir < pLim) {
+                      if (ir < 0.11) {
+                        ch = 'o';
+                        rgb = th.pupilSpark;
+                        alpha = 1.0;
+                      } else if (ir > pLim - 0.06) {
+                        ch = ':';
+                        rgb = th.glowCrescent;
+                        alpha = 0.92;
+                      } else {
+                        ch = ' ';
+                        rgb = th.pupilCore;
+                        alpha = 0.95;
+                      }
                     } else {
-                      ch = ' ';
-                      rgb = th.pupilCore;
-                      alpha = 0.94;
+                      const limbus = smoothstep(0.80, 1.0, ir);
+                      const ring1 = Math.exp(-Math.pow((ir - 0.54) * 14.0, 2));
+                      const ring2 = Math.exp(-Math.pow((ir - 0.76) * 16.0, 2));
+                      const spokes = 0.5 + 0.5 * Math.cos(ang * 8.0 + tPulse * 0.6);
+                      const lowerGlow = smoothstep(0.08, 0.78, iy) * (1 - limbus) * 0.55;
+                      let lum = (0.30 + ring1 * 0.62 + ring2 * 0.48 + spokes * 0.14 + lowerGlow) * (1 - limbus * 0.72);
+                      lum = Math.max(0.08, Math.min(1.0, lum * (0.38 + 0.62 * topShadow)));
+                      if (limbus > 0.52) {
+                        ch = limbus > 0.78 ? '@' : '#';
+                        rgb = lerp3(th.irisDark, th.limbus, limbus);
+                      } else if (ring1 > 0.58 || ring2 > 0.62) {
+                        ch = ring1 > 0.72 ? '=' : 'o';
+                        rgb = lerp3(th.irisBright, th.glowCrescent, 0.7);
+                      } else {
+                        ch = IRIS_RAMP[Math.min(IRIS_RAMP.length - 1, Math.floor(lum * IRIS_RAMP.length))];
+                        rgb = lum > 0.5
+                          ? lerp3(th.irisMid, th.irisBright, (lum - 0.5) * 2)
+                          : lerp3(th.irisDark, th.irisMid, lum * 2);
+                      }
+                      rgb = lerp3([8, 16, 15], rgb, 0.46 + 0.54 * topShadow);
                     }
                   } else {
-                    const limbus = smoothstep(0.78, 1.0, ir);
-                    const rings = 0.5 + 0.5 * Math.cos((ir * 19.5) - tPulse * 0.85);
-                    const ringCrisp = smoothstep(0.52, 0.88, rings);
-                    const rays = 0.5 + 0.5 * Math.sin(ang * 24.0 + Math.sin(ang * 6.0) * 0.7);
-                    const lowerCrescent = smoothstep(0.06, 0.78, iy) * (1 - limbus) * smoothstep(0.32, 0.64, ir);
-
-                    let lum = (0.34 + ringCrisp * 0.45 + rays * 0.16 + lowerCrescent * 0.74) * (1 - limbus * 0.74);
-                    lum *= 0.34 + 0.66 * topShadow;
-                    lum = Math.max(0.08, Math.min(1.0, lum));
-
-                    if (limbus > 0.50) {
-                      ch = limbus > 0.76 ? '@' : '#';
-                      rgb = lerp3(th.irisDark, th.limbus, limbus);
-                    } else if (lowerCrescent > 0.34 && ringCrisp > 0.38) {
-                      ch = lowerCrescent > 0.56 ? '#' : '*';
-                      rgb = lerp3(th.irisBright, th.glowCrescent, lowerCrescent);
-                    } else if (ringCrisp > 0.68) {
-                      const deg = ((ang * 180) / Math.PI + 360) % 180;
-                      ch = deg < 26 || deg > 154 ? '|' : deg < 68 ? '/' : deg < 112 ? '-' : '\\';
-                      rgb = lerp3(th.irisMid, th.irisBright, lum);
+                    // FLAME: fierce vertical katana-slit diamond pupil + blazing radial fire striations
+                    const slitDist = ax * 2.15 + ay * 0.68;
+                    const pupilLim = 0.48 * pScale;
+                    if (slitDist < pupilLim) {
+                      if (ax < 0.045 && ay < 0.34 * pScale) {
+                        ch = '|';
+                        rgb = th.pupilSpark;
+                        alpha = 0.96;
+                      } else if (slitDist > pupilLim - 0.085) {
+                        ch = '/';
+                        rgb = th.irisBright;
+                        alpha = 0.90;
+                      } else {
+                        ch = ' ';
+                        rgb = th.pupilCore;
+                        alpha = 0.96;
+                      }
                     } else {
-                      ch = IRIS_RAMP[Math.min(IRIS_RAMP.length - 1, Math.floor(lum * IRIS_RAMP.length))];
-                      rgb = lum > 0.52
-                        ? lerp3(th.irisMid, th.irisBright, (lum - 0.52) / 0.48)
-                        : lerp3(th.irisDark, th.irisMid, lum / 0.52);
+                      const limbus = smoothstep(0.76, 1.0, ir);
+                      const flameRays = Math.pow(0.5 + 0.5 * Math.sin(ang * 16.0 + Math.sin(ir * 10.0 - tPulse * 1.4) * 1.2), 1.4);
+                      const lowerFlame = smoothstep(0.02, 0.76, iy) * (1 - limbus) * smoothstep(0.26, 0.68, ir);
+                      let lum = (0.32 + flameRays * 0.52 + lowerFlame * 0.78) * (1 - limbus * 0.75);
+                      lum = Math.max(0.08, Math.min(1.0, lum * (0.32 + 0.68 * topShadow)));
+                      if (limbus > 0.50) {
+                        ch = limbus > 0.76 ? '@' : '#';
+                        rgb = lerp3(th.irisDark, th.limbus, limbus);
+                      } else if (lowerFlame > 0.38) {
+                        ch = lowerFlame > 0.60 ? '#' : '*';
+                        rgb = lerp3(th.irisBright, th.glowCrescent, lowerFlame);
+                      } else if (flameRays > 0.70) {
+                        const deg = ((ang * 180) / Math.PI + 360) % 180;
+                        ch = deg < 26 || deg > 154 ? '-' : deg < 68 ? '\\' : deg < 112 ? '|' : '/';
+                        rgb = lerp3(th.irisMid, th.irisBright, lum);
+                      } else {
+                        ch = IRIS_RAMP[Math.min(IRIS_RAMP.length - 1, Math.floor(lum * IRIS_RAMP.length))];
+                        rgb = lum > 0.52
+                          ? lerp3(th.irisMid, th.irisBright, (lum - 0.52) / 0.48)
+                          : lerp3(th.irisDark, th.irisMid, lum / 0.52);
+                      }
+                      rgb = lerp3([14, 6, 8], rgb, 0.44 + 0.56 * topShadow);
                     }
-                    rgb = lerp3([12, 10, 14], rgb, 0.44 + 0.56 * topShadow);
                   }
                 } else {
                   // Clean anime sclera (soft top shadow band, restrained brightness so iris pops!)

@@ -1,15 +1,16 @@
 /* detraOS — Smoked Obsidian Chrome × Full-OS Dynamic Palette Sync (EMBER / ARCH / MONO) */
 :root {
-  --bg: #070605;
-  --win-alpha: 0.80;
-  --win-blur: 6px;
-  --win-rgb: 12, 9, 8;
-  --win-focus-rgb: 14, 11, 9;
-  --term-rgb: 8, 6, 5;
+  --bg: #070708;
+  --win-alpha: 0.78;
+  --win-blur: 14px;
+  --wp-bright: 0.88;
+  --win-rgb: 11, 11, 13;
+  --win-focus-rgb: 14, 14, 16;
+  --term-rgb: 9, 9, 11;
   --win-bg: rgba(var(--win-rgb), var(--win-alpha));
-  --win-bar: rgba(17, 13, 11, 0.92);
-  --win-inset: rgba(7, 5, 4, 0.68);
-  --shell-bar: rgba(12, 9, 8, 0.90);
+  --win-bar: rgba(15, 15, 18, 0.78);
+  --win-inset: rgba(7, 7, 9, 0.56);
+  --shell-bar: rgba(10, 10, 12, 0.76);
 
   /* Crisp typography */
   --bone: #f5f2ed;
@@ -47,37 +48,37 @@
 
 /* Dynamic full-OS palette sync from shader.glsl */
 body[data-pal="1"] {
-  --bg: #05080c;
-  --win-rgb: 8, 12, 18;
-  --win-focus-rgb: 10, 15, 23;
-  --term-rgb: 5, 8, 13;
-  --win-bar: rgba(11, 16, 25, 0.92);
-  --win-inset: rgba(5, 8, 13, 0.70);
-  --shell-bar: rgba(8, 12, 18, 0.90);
+  --bg: #060b09;
+  --win-rgb: 9, 15, 13;
+  --win-focus-rgb: 12, 20, 17;
+  --term-rgb: 7, 12, 10;
+  --win-bar: rgba(11, 19, 16, 0.78);
+  --win-inset: rgba(6, 11, 9, 0.56);
+  --shell-bar: rgba(9, 15, 13, 0.76);
 
-  --bone: #eef5fb;
-  --text: #eef5fb;
-  --text-soft: #9fb0c2;
-  --text-muted: #657688;
+  --bone: #eef8f4;
+  --text: #eef8f4;
+  --text-soft: #9bb8ad;
+  --text-muted: #607d72;
 
-  --tungsten: #66c4f7;
-  --accent-soft: rgba(102, 196, 247, 0.84);
-  --cta-bg: #58bdf5;
-  --cta-hover: #82d3ff;
-  --cta-ink: #040c14;
-  --accent-core: #144d78;
-  --accent-border: rgba(102, 196, 247, 0.54);
-  --accent-line: rgba(102, 196, 247, 0.21);
-  --accent-ring: rgba(42, 136, 204, 0.76);
-  --accent-glow: rgba(66, 168, 235, 0.40);
-  --accent-tint: rgba(102, 196, 247, 0.14);
-  --accent-tint-soft: rgba(102, 196, 247, 0.08);
-  --led-glow: rgba(102, 196, 247, 0.85);
-  --dock-open-bar: rgba(102, 196, 247, 0.48);
+  --tungsten: #42c997;
+  --accent-soft: rgba(66, 201, 151, 0.84);
+  --cta-bg: #36be8c;
+  --cta-hover: #5ad8a9;
+  --cta-ink: #04120c;
+  --accent-core: #145e43;
+  --accent-border: rgba(66, 201, 151, 0.54);
+  --accent-line: rgba(66, 201, 151, 0.22);
+  --accent-ring: rgba(46, 168, 123, 0.76);
+  --accent-glow: rgba(54, 190, 140, 0.38);
+  --accent-tint: rgba(66, 201, 151, 0.14);
+  --accent-tint-soft: rgba(66, 201, 151, 0.08);
+  --led-glow: rgba(66, 201, 151, 0.85);
+  --dock-open-bar: rgba(66, 201, 151, 0.48);
 
-  --line: rgba(210, 234, 255, 0.09);
-  --line-top: rgba(190, 226, 255, 0.16);
-  --line-strong: rgba(102, 196, 247, 0.34);
+  --line: rgba(196, 244, 224, 0.09);
+  --line-top: rgba(176, 238, 212, 0.16);
+  --line-strong: rgba(66, 201, 151, 0.34);
 }
 
 body[data-pal="2"] {
@@ -85,9 +86,9 @@ body[data-pal="2"] {
   --win-rgb: 10, 10, 12;
   --win-focus-rgb: 12, 12, 15;
   --term-rgb: 6, 6, 8;
-  --win-bar: rgba(14, 14, 17, 0.92);
-  --win-inset: rgba(6, 6, 8, 0.68);
-  --shell-bar: rgba(10, 10, 12, 0.90);
+  --win-bar: rgba(14, 14, 17, 0.62);
+  --win-inset: rgba(6, 6, 8, 0.46);
+  --shell-bar: rgba(10, 10, 12, 0.62);
 
   --bone: #f4f3f0;
   --text: #f4f3f0;
@@ -174,16 +175,83 @@ img {
   border-radius: 5px;
 }
 
-/* Live Bayer 8x8 WebGL Wallpaper */
+/* Full-Bleed Animated Illustrated Wallpaper + Floating Embers */
+.wallpaper-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--bg);
+}
+
+.wallpaper-img {
+  position: absolute;
+  inset: -3%;
+  background-image: url('./wallpapers/wp-studio.jpg');
+  background-size: cover;
+  background-position: center center;
+  background-repeat: no-repeat;
+  opacity: 0;
+  filter: brightness(var(--wp-bright)) contrast(1.06) saturate(1.04);
+  transform-origin: center center;
+  animation: wpBreath 26s ease-in-out infinite alternate;
+  transition: opacity 0.58s var(--ease), filter 0.45s ease;
+  will-change: transform, opacity;
+}
+
+.wallpaper-img.is-active {
+  opacity: 1;
+}
+
+.theme-wave {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(circle at var(--wx, 78%) var(--wy, 20px), var(--accent-glow) 0%, transparent 62%);
+}
+
+.theme-wave.is-rippling {
+  animation: themeRipple 0.65s var(--ease) forwards;
+}
+
+@keyframes themeRipple {
+  0%   { opacity: 0.72; transform: scale(0.65); }
+  100% { opacity: 0;    transform: scale(1.45); }
+}
+
+body[data-pal="2"] .wallpaper-img,
+.wallpaper-stage.is-mono .wallpaper-img {
+  filter: grayscale(1) contrast(1.14) brightness(calc(var(--wp-bright) * 0.86));
+}
+
+@keyframes wpBreath {
+  0%   { transform: scale(1.02) translate3d(0%, 0%, 0); }
+  50%  { transform: scale(1.06) translate3d(-0.9%, -0.5%, 0); }
+  100% { transform: scale(1.04) translate3d(0.7%, 0.4%, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wallpaper-img { animation: none; transform: scale(1.02); }
+}
+
+.wallpaper-vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at center, rgba(6, 5, 5, 0.08) 28%, rgba(5, 4, 4, 0.62) 100%);
+}
+
 #ditherCanvas {
   position: fixed;
   inset: 0;
   width: 100vw;
   height: 100vh;
-  z-index: 0;
+  z-index: 1;
   pointer-events: none;
   display: block;
-  image-rendering: pixelated;
+  mix-blend-mode: screen;
 }
 
 /* OS Shell */
@@ -298,6 +366,44 @@ img {
   font-variant-numeric: tabular-nums;
 }
 
+.wb-pal-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 6px;
+  border-radius: 7px;
+  background: var(--accent-tint-soft);
+  border: 1px solid var(--accent-line);
+}
+
+.wb-dot {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1.5px solid transparent;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.18s var(--ease), border-color 0.2s var(--ease), box-shadow 0.2s var(--ease);
+}
+
+.wb-dot .swatch {
+  margin: 0;
+  width: 8px;
+  height: 8px;
+  display: block;
+}
+
+.wb-dot:hover { transform: scale(1.16); }
+.wb-dot:active { transform: scale(0.92); }
+.wb-dot.is-active {
+  border-color: var(--bone);
+  box-shadow: 0 0 10px -2px var(--accent-glow);
+}
+
 .wb-clock {
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
@@ -377,35 +483,35 @@ img {
   background: rgba(var(--win-rgb), var(--win-alpha));
   border: 1px solid var(--accent-line);
   border-top-color: var(--line-top);
-  backdrop-filter: blur(var(--win-blur)) saturate(0.55) brightness(0.70);
-  -webkit-backdrop-filter: blur(var(--win-blur)) saturate(0.55) brightness(0.70);
+  backdrop-filter: blur(var(--win-blur)) saturate(1.35);
+  -webkit-backdrop-filter: blur(var(--win-blur)) saturate(1.35);
   box-shadow:
-    0 22px 54px rgba(0, 0, 0, 0.62),
-    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    0 22px 54px rgba(0, 0, 0, 0.56),
+    inset 0 1px 0 rgba(255, 255, 255, 0.09);
   overflow: hidden;
   transition: opacity 0.18s var(--ease), transform 0.2s var(--ease), border-color 0.18s, box-shadow 0.18s, background 0.18s;
 }
 
 /* Hyprland active_opacity + active_border */
 .os-win.is-focused {
-  background: rgba(var(--win-focus-rgb), min(0.92, calc(var(--win-alpha) + 0.08)));
+  background: rgba(var(--win-focus-rgb), min(0.86, calc(var(--win-alpha) + 0.08)));
   border-color: var(--accent-border);
   box-shadow:
-    0 28px 72px rgba(0, 0, 0, 0.78),
+    0 28px 72px rgba(0, 0, 0, 0.72),
     0 0 0 1px var(--accent-ring),
     0 0 38px -14px var(--accent-glow),
-    inset 0 1px 0 rgba(255, 255, 255, 0.09);
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
 
-/* Terminal window: crisp dark smoked transparency so Bayer dots show through cleanly without muddy blur */
+/* Terminal window: extra translucent frosted glass so animated wallpaper glows behind ASCII eye */
 .os-win[data-win="terminal"] {
   background: rgba(var(--term-rgb), calc(var(--win-alpha) * 0.72));
-  backdrop-filter: blur(3px) saturate(0.55) brightness(0.72);
-  -webkit-backdrop-filter: blur(3px) saturate(0.55) brightness(0.72);
+  backdrop-filter: blur(calc(var(--win-blur) * 0.75)) saturate(1.30);
+  -webkit-backdrop-filter: blur(calc(var(--win-blur) * 0.75)) saturate(1.30);
 }
 
 .os-win[data-win="terminal"].is-focused {
-  background: rgba(var(--term-rgb), calc(var(--win-alpha) * 0.82));
+  background: rgba(var(--term-rgb), calc(var(--win-alpha) * 0.84));
 }
 
 .os-win.is-dragging {
@@ -1148,7 +1254,7 @@ body.is-win-dragging iframe {
   vertical-align: middle;
 }
 .swatch.ember { background: #e6a96e; }
-.swatch.arch { background: #6ec4f2; }
+.swatch.arch { background: #36be8c; }
 .swatch.mono { background: #c8c8d0; }
 .seg-btn.is-active .swatch { background: var(--cta-ink); }
 
@@ -1547,4 +1653,183 @@ body.is-win-dragging iframe {
   .p-shot-wrap img {
     transition: none;
   }
+}
+
+
+/* ================= SITE-WIDE FLUID MOTION & MICRO-INTERACTIONS ================= */
+@keyframes osBarIn {
+  from { opacity: 0; transform: translateY(-10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes osWinIn {
+  from { opacity: 0; transform: translateY(14px) scale(0.985); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes osDockIn {
+  from { opacity: 0; transform: translateY(14px) scale(0.96); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes ledBreath {
+  0%, 100% { opacity: 0.72; transform: scale(0.94); }
+  50%      { opacity: 1;    transform: scale(1.14); }
+}
+
+.waybar {
+  animation: osBarIn 0.42s var(--ease) both;
+}
+
+.dock {
+  animation: osDockIn 0.48s var(--ease) 0.16s both;
+}
+
+.os-win:not(.is-closed) {
+  animation: osWinIn 0.46s var(--ease) both;
+}
+.os-win[data-win="profile"]  { animation-delay: 0.04s; }
+.os-win[data-win="projects"] { animation-delay: 0.10s; }
+.os-win[data-win="terminal"] { animation-delay: 0.16s; }
+
+.wb-led,
+.os-win.is-focused .win-led {
+  animation: ledBreath 2.8s ease-in-out infinite;
+}
+
+/* Tactile CTA light-sheen + spring press */
+.btn-bone,
+.wb-tg-btn,
+.browser-ext-btn,
+.pulse-btn {
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.18s var(--ease), background 0.18s, box-shadow 0.22s var(--ease), border-color 0.18s;
+}
+
+.btn-bone::after,
+.wb-tg-btn::after,
+.browser-ext-btn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 25%, rgba(255, 255, 255, 0.32) 50%, transparent 75%);
+  transform: translateX(-130%);
+  transition: transform 0.55s var(--ease);
+  pointer-events: none;
+}
+
+.btn-bone:hover::after,
+.wb-tg-btn:hover::after,
+.browser-ext-btn:hover::after {
+  transform: translateX(130%);
+}
+
+.btn-bone:hover,
+.wb-tg-btn:hover,
+.browser-ext-btn:hover {
+  transform: translateY(-1.5px);
+}
+
+.btn-bone:active,
+.wb-tg-btn:active,
+.browser-ext-btn:active,
+.btn-ghost:active {
+  transform: scale(0.96);
+}
+
+.btn-ghost {
+  transition: transform 0.18s var(--ease), border-color 0.18s, background 0.18s, color 0.18s;
+}
+.btn-ghost:hover {
+  transform: translateY(-1.5px);
+}
+
+/* Interactive skill chips & pricing rows */
+.chip-mono {
+  transition: transform 0.18s var(--ease), border-color 0.18s, color 0.18s, background 0.18s;
+}
+.prof-chips .chip-mono:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent-border);
+  color: var(--bone);
+  background: var(--accent-tint);
+}
+
+.prof-rates .rate-line {
+  transition: transform 0.2s var(--ease), color 0.18s;
+  border-radius: 5px;
+}
+.prof-rates .rate-line:hover {
+  transform: translateX(4px);
+  color: var(--bone);
+}
+
+.chip-prod {
+  border-color: var(--accent-border);
+  color: var(--tungsten);
+  background: var(--accent-tint-soft);
+}
+
+.btn-mob-works {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .btn-mob-works {
+    display: inline-flex;
+  }
+}
+
+/* Smooth window preset morphing (disabled automatically during drag/resize via .is-dragging) */
+.os-win {
+  transition:
+    left 0.38s var(--ease),
+    top 0.38s var(--ease),
+    width 0.38s var(--ease),
+    height 0.38s var(--ease),
+    opacity 0.24s var(--ease),
+    transform 0.28s var(--ease),
+    border-color 0.28s var(--ease),
+    box-shadow 0.28s var(--ease),
+    background 0.32s var(--ease);
+}
+
+.os-win.is-dragging {
+  transition: none !important;
+}
+
+/* Dock spring lift */
+.dock-app {
+  transition: transform 0.2s var(--ease), color 0.16s, background 0.18s, border-color 0.18s;
+}
+.dock-app:hover {
+  transform: translateY(-2.5px);
+}
+.dock-app:active {
+  transform: scale(0.95);
+}
+
+/* Smooth iframe crossfade on project switch */
+.browser-frame {
+  transition: opacity 0.24s var(--ease);
+}
+.browser-frame.is-loading {
+  opacity: 0.18;
+}
+
+/* Smooth theme crossfade across OS surfaces */
+body,
+.waybar,
+.dock,
+.os-win,
+.win-bar,
+.wb-badge,
+.wb-pal-dots {
+  transition: background 0.32s var(--ease), border-color 0.32s var(--ease), color 0.24s var(--ease), box-shadow 0.32s var(--ease);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .waybar, .dock, .os-win, .wb-led, .win-led { animation: none !important; }
+  .btn-bone::after, .wb-tg-btn::after, .browser-ext-btn::after { display: none; }
 }
