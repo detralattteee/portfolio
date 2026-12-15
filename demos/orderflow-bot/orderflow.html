@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OrderFlow Bot + Mini-CRM · Интерактивный симулятор от detra</title>
+<link rel="stylesheet" href="../../assets/fonts.css">
+<style>
+:root {
+    --bg: #080706;
+    --surface: #120F0D;
+    --surface-2: #1A1512;
+    --chat-bg: #0B0908;
+    --ink: #F5F2ED;
+    --muted: #9E948C;
+    --code-ink: #E6DBD1;
+    --line: rgba(240, 154, 75, 0.14);
+    --line-strong: rgba(240, 154, 75, 0.30);
+    --violet: #E38B3A;
+    --violet-hi: #F5B16D;
+    --accent-ink: #0C0805;
+    --accent-dim: rgba(240, 154, 75, 0.16);
+    --accent-flash: rgba(240, 154, 75, 0.30);
+    --ok: #34D399;
+    --tg: #2AABEE;
+    --vk: #4C75A3;
+}
+:root[data-pal="1"] {
+    --bg: #06090F;
+    --surface: #0D131D;
+    --surface-2: #131C2B;
+    --chat-bg: #080C13;
+    --ink: #EEF5FB;
+    --muted: #8FA3B8;
+    --code-ink: #D4E4F4;
+    --line: rgba(92, 196, 248, 0.14);
+    --line-strong: rgba(92, 196, 248, 0.32);
+    --violet: #3EA9E8;
+    --violet-hi: #7AD2FF;
+    --accent-ink: #040C14;
+    --accent-dim: rgba(92, 196, 248, 0.16);
+    --accent-flash: rgba(92, 196, 248, 0.30);
+}
+:root[data-pal="2"] {
+    --bg: #08080A;
+    --surface: #111115;
+    --surface-2: #19191F;
+    --chat-bg: #0B0B0E;
+    --ink: #F4F3F0;
+    --muted: #93939E;
+    --code-ink: #DFDFE6;
+    --line: rgba(244, 243, 240, 0.12);
+    --line-strong: rgba(244, 243, 240, 0.28);
+    --violet: #EAE9E6;
+    --violet-hi: #FFFFFF;
+    --accent-ink: #09090B;
+    --accent-dim: rgba(244, 243, 240, 0.13);
+    --accent-flash: rgba(244, 243, 240, 0.24);
+}
+* { box-sizing: border-box; }
+body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: 'Manrope', -apple-system, sans-serif; line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+}
+.wrap { max-width: 1300px; margin: 0 auto; padding: 0 clamp(14px, 3.5vw, 36px); }
+
+.topbar {
+    border-bottom: 1px solid var(--line); background: var(--surface);
+    position: sticky; top: 0; z-index: 30;
+}
+.topbar-in {
+    height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+}
+.brand {
+    display: flex; align-items: center; gap: 10px;
+    font-family: 'Unbounded', sans-serif; font-size: 12.5px; font-weight: 700; letter-spacing: 0.08em;
+}
+.brand-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--violet-hi); }
+.ch-switch {
+    display: inline-flex; padding: 3px; border-radius: 9px;
+    border: 1px solid var(--line-strong); background: var(--bg); gap: 4px;
+}
+.ch-btn {
+    border: 0; background: transparent; color: var(--muted); font-family: inherit;
+    font-size: 12.5px; font-weight: 700; padding: 6px 14px; border-radius: 6px; cursor: pointer;
+}
+.ch-btn.is-active { background: var(--violet); color: var(--accent-ink); }
+.back-btn {
+    padding: 7px 13px; border-radius: 8px; border: 1px solid var(--line-strong);
+    color: var(--ink); text-decoration: none; font-size: 12.5px; font-weight: 600;
+}
+.back-btn:hover { border-color: var(--violet-hi); color: var(--violet-hi); }
+
+.intro { padding: 24px 0 18px; display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+.intro h1 { margin: 0 0 4px; font-family: 'Unbounded', sans-serif; font-size: clamp(20px, 2.5vw, 30px); letter-spacing: -0.025em; }
+.intro p { margin: 0; color: var(--muted); font-size: 14px; }
+.intro-badge {
+    font-family: ui-monospace, Menlo, monospace; font-size: 11px; color: var(--ok);
+    border: 1px solid rgba(52, 211, 153, 0.35); padding: 5px 10px; border-radius: 6px;
+}
+
+.grid {
+    display: grid; grid-template-columns: minmax(320px, 420px) minmax(0, 1fr);
+    gap: 20px; padding-bottom: 44px; align-items: start;
+}
+
+/* Left: Bot Simulator */
+.phone {
+    background: var(--surface); border: 1px solid var(--line-strong); border-radius: 16px;
+    overflow: hidden; display: flex; flex-direction: column; height: 610px;
+}
+.phone-head {
+    padding: 13px 16px; border-bottom: 1px solid var(--line); background: var(--surface-2);
+    display: flex; align-items: center; justify-content: space-between;
+}
+.bot-id { display: flex; align-items: center; gap: 10px; }
+.bot-ava {
+    width: 34px; height: 34px; border-radius: 50%; background: var(--violet); color: var(--accent-ink);
+    display: grid; place-items: center; font-family: 'Unbounded', sans-serif; font-size: 12px; font-weight: 700;
+}
+.phone.is-vk .bot-ava { background: var(--vk); color: #FFF; }
+.bot-name { font-size: 13.5px; font-weight: 700; line-height: 1.2; }
+.bot-sub { font-size: 11px; color: var(--ok); }
+.reset-btn {
+    border: 1px solid var(--line-strong); background: transparent; color: var(--muted);
+    font-size: 11px; padding: 4px 9px; border-radius: 6px; cursor: pointer; font-family: inherit;
+}
+.reset-btn:hover { color: var(--ink); border-color: var(--ink); }
+
+.chat-body {
+    flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px;
+    background: var(--chat-bg);
+}
+.msg {
+    max-width: 88%; padding: 10px 12px; border-radius: 11px; font-size: 13px; line-height: 1.48;
+    white-space: pre-line;
+}
+.msg.bot { align-self: flex-start; background: var(--surface-2); border: 1px solid var(--line); }
+.msg.user { align-self: flex-end; background: var(--violet); color: var(--accent-ink); font-weight: 600; }
+.phone.is-vk .msg.user { background: var(--vk); color: #FFF; }
+.msg code {
+    display: block; font-family: ui-monospace, Menlo, monospace; font-size: 10.5px;
+    color: var(--violet-hi); margin-bottom: 6px; line-height: 1.35;
+}
+
+.kb {
+    padding: 10px 12px 12px; border-top: 1px solid var(--line); background: var(--surface);
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px;
+}
+.kb-btn {
+    padding: 9px 10px; border-radius: 8px; border: 1px solid var(--line-strong);
+    background: var(--surface-2); color: var(--ink); font-family: inherit;
+    font-size: 12.5px; font-weight: 600; cursor: pointer; text-align: center;
+    transition: border-color 140ms, background 140ms;
+}
+.kb-btn:hover { border-color: var(--violet-hi); background: var(--accent-dim); }
+.kb-btn.is-full { grid-column: 1 / -1; }
+.kb-btn.is-primary { background: var(--violet); border-color: var(--violet); color: var(--accent-ink); }
+.phone.is-vk .kb-btn.is-primary { background: var(--vk); border-color: var(--vk); color: #FFF; }
+.kb-btn.is-green { border-color: rgba(52, 211, 153, 0.45); color: var(--ok); }
+
+/* Right: Live Mini-CRM */
+.crm-col { display: flex; flex-direction: column; gap: 16px; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.stat {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px;
+}
+.stat-k { font-family: ui-monospace, Menlo, monospace; font-size: 10.5px; color: var(--muted); letter-spacing: 0.08em; }
+.stat-v { font-family: 'Unbounded', sans-serif; font-size: 20px; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
+.stat-v.accent { color: var(--violet-hi); }
+
+.crm-card {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden;
+}
+.crm-card-head {
+    padding: 13px 16px; border-bottom: 1px solid var(--line);
+    display: flex; justify-content: space-between; align-items: center;
+}
+.crm-card-head strong { font-family: 'Unbounded', sans-serif; font-size: 13px; }
+.crm-card-head span { font-size: 12px; color: var(--muted); }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { padding: 11px 14px; text-align: left; border-bottom: 1px solid var(--line); }
+th { font-family: ui-monospace, Menlo, monospace; font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+tr.is-new { animation: rowFlash 1.2s ease; }
+@keyframes rowFlash {
+    0% { background: var(--accent-flash); }
+    100% { background: transparent; }
+}
+.ch-pill {
+    font-family: ui-monospace, Menlo, monospace; font-size: 10.5px; font-weight: 700;
+    padding: 3px 7px; border-radius: 5px; border: 1px solid var(--line-strong);
+}
+.st-sel {
+    background: var(--surface-2); color: var(--ink); border: 1px solid var(--line-strong);
+    border-radius: 6px; padding: 4px 8px; font-family: inherit; font-size: 12px; cursor: pointer;
+}
+
+.webhook-log {
+    background: var(--chat-bg); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px;
+    font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace; font-size: 11.5px; color: var(--muted);
+}
+.webhook-log-head { color: var(--violet-hi); font-weight: 700; margin-bottom: 8px; display: flex; justify-content: space-between; }
+.webhook-log pre { margin: 0; white-space: pre-wrap; color: var(--code-ink); line-height: 1.45; }
+
+@media (max-width: 960px) {
+    body { overflow-x: hidden; }
+    .topbar-in { height: auto; padding: 10px 0; }
+    .grid { grid-template-columns: minmax(0, 1fr); }
+    .phone, .crm-col, .crm-card, .webhook-log { min-width: 0; max-width: 100%; }
+    .phone { height: 520px; }
+    .stats { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+    <div class="wrap topbar-in">
+        <div class="brand"><span class="brand-dot"></span>ORDERFLOW · BOT + CRM</div>
+        <div class="ch-switch" role="group" aria-label="Канал бота">
+            <button type="button" class="ch-btn is-active" id="btnTg">Telegram Bot</button>
+            <button type="button" class="ch-btn" id="btnVk">VK Bot</button>
+        </div>
+        <a class="back-btn" href="../../index.html">← В портфолио detra</a>
+    </div>
+</header>
+
+<main class="wrap">
+    <div class="intro">
+        <div>
+            <h1>Симулятор бота автозаписи + мини-CRM</h1>
+            <p>Нажми «Записаться» в боте слева — заявка сразу попадёт в таблицу CRM и обновит выручку справа.</p>
+        </div>
+        <span class="intro-badge">● WEBHOOK · LIVE SIM</span>
+    </div>
+
+    <div class="grid">
+        <section class="phone" id="phone">
+            <div class="phone-head">
+                <div class="bot-id">
+                    <div class="bot-ava" id="botAva">TG</div>
+                    <div>
+                        <div class="bot-name" id="botName">@orderflow_studio_bot</div>
+                        <div class="bot-sub">● онлайн · автозапись</div>
+                    </div>
+                </div>
+                <button type="button" class="reset-btn" id="resetBtn">Сброс</button>
+            </div>
+            <div class="chat-body" id="chatBody"></div>
+            <div class="kb" id="chatKb"></div>
+        </section>
+
+        <section class="crm-col">
+            <div class="stats">
+                <div class="stat"><div class="stat-k">ЗАЯВОК СЕГОДНЯ</div><div class="stat-v" id="stCount">3</div></div>
+                <div class="stat"><div class="stat-k">ВЫРУЧКА В РАБОТЕ</div><div class="stat-v accent" id="stRev">6 400 ₽</div></div>
+                <div class="stat"><div class="stat-k">КАНАЛЫ</div><div class="stat-v">TG + VK</div></div>
+            </div>
+
+            <div class="crm-card">
+                <div class="crm-card-head">
+                    <strong>Входящие заявки CRM</strong>
+                    <span>Синхронизируется с ботом</span>
+                </div>
+                <div style="overflow-x:auto;">
+                    <table>
+                        <thead><tr><th>#</th><th>Канал</th><th>Услуга</th><th>Слот</th><th>Сумма</th><th>Статус</th></tr></thead>
+                        <tbody id="crmBody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="webhook-log">
+                <div class="webhook-log-head">
+                    <span>POST /crm/api/webhook.php · LIVE PAYLOAD</span>
+                    <span id="whStatus">200 OK</span>
+                </div>
+                <pre id="whJson">{"event":"ready","hint":"Пройди запись в боте слева — здесь появится JSON-пакет вебхука"}</pre>
+            </div>
+        </section>
+    </div>
+</main>
+
+<script>
+(function () {
+    var qPal = new URLSearchParams(location.search).get('pal');
+    if (qPal && !document.documentElement.dataset.pal) document.documentElement.dataset.pal = qPal;
+
+    var channel = 'Telegram';
+    var state = { step: 'menu', service: '', price: 0, slot: '', bonus: 0 };
+    var orders = [
+        { id: 1042, ch: 'Telegram', svc: 'Комплекс PRO', slot: 'Сегодня 16:00', sum: 2800, status: 'Подтверждён' },
+        { id: 1041, ch: 'VK', svc: 'Стрижка мужская', slot: 'Сегодня 14:30', sum: 1800, status: 'Оплачен' },
+        { id: 1040, ch: 'Telegram', svc: 'Стрижка мужская', slot: 'Сегодня 12:00', sum: 1800, status: 'Оплачен' }
+    ];
+    var nextId = 1043;
+
+    var phone = document.getElementById('phone');
+    var chatBody = document.getElementById('chatBody');
+    var chatKb = document.getElementById('chatKb');
+    var crmBody = document.getElementById('crmBody');
+    var stCount = document.getElementById('stCount');
+    var stRev = document.getElementById('stRev');
+    var whJson = document.getElementById('whJson');
+
+    function fmt(n) { return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' ₽'; }
+    function addMsg(role, text, badge) {
+        var el = document.createElement('div');
+        el.className = 'msg ' + role;
+        if (badge) {
+            var c = document.createElement('code');
+            c.textContent = badge;
+            el.appendChild(c);
+        }
+        el.appendChild(document.createTextNode(text));
+        chatBody.appendChild(el);
+        chatBody.scrollTop = chatBody.scrollHeight;
+    }
+
+    function renderCrm(flashId) {
+        crmBody.innerHTML = '';
+        var rev = 0;
+        orders.forEach(function (o) {
+            rev += o.sum;
+            var tr = document.createElement('tr');
+            if (o.id === flashId) tr.className = 'is-new';
+            tr.innerHTML =
+                '<td><strong>#' + o.id + '</strong></td>' +
+                '<td><span class="ch-pill">' + o.ch + '</span></td>' +
+                '<td>' + o.svc + '</td>' +
+                '<td>' + o.slot + '</td>' +
+                '<td><strong>' + fmt(o.sum) + '</strong></td>' +
+                '<td><select class="st-sel"><option' + (o.status==='Новый'?' selected':'') + '>Новый</option><option' + (o.status==='Подтверждён'?' selected':'') + '>Подтверждён</option><option' + (o.status==='Оплачен'?' selected':'') + '>Оплачен</option></select></td>';
+            crmBody.appendChild(tr);
+        });
+        stCount.textContent = String(orders.length);
+        stRev.textContent = fmt(rev);
+    }
+
+    function setKb(items) {
+        chatKb.innerHTML = '';
+        items.forEach(function (it) {
+            var b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'kb-btn' + (it.cls ? ' ' + it.cls : '');
+            b.textContent = it.label;
+            b.addEventListener('click', it.onClick);
+            chatKb.appendChild(b);
+        });
+    }
+
+    function showMenu() {
+        state = { step: 'menu', service: '', price: 0, slot: '', bonus: 0 };
+        setKb([
+            { label: '✂️ Записаться', cls: 'is-primary is-full', onClick: startBooking },
+            { label: '💰 Прайс', onClick: function () {
+                addMsg('user', '💰 Прайс');
+                addMsg('bot', 'Стрижка мужская — 1 800 ₽\nБорода + уход — 1 400 ₽\nКомплекс PRO — 2 800 ₽\n\nНажми «Записаться», чтобы выбрать время.', '┌── ПРАЙС-ЛИСТ ─────────┐');
+            }},
+            { label: '💎 Мои бонусы', cls: 'is-green', onClick: function () {
+                addMsg('user', '💎 Мои бонусы');
+                addMsg('bot', 'Баланс: 400 баллов (1 б. = 1 ₽)\nКэшбэк: 5% с каждого визита\nПромокод для друзей: DETRA-76', '┌── LOYALTY CONSOLE ────┐');
+            }}
+        ]);
+    }
+
+    function startBooking() {
+        addMsg('user', '✂️ Записаться');
+        addMsg('bot', 'Шаг 1 из 3 — выбери услугу:');
+        setKb([
+            { label: 'Стрижка · 1 800 ₽', cls: 'is-full', onClick: function () { pickSvc('Стрижка мужская', 1800); } },
+            { label: 'Борода + уход · 1 400 ₽', cls: 'is-full', onClick: function () { pickSvc('Борода + уход', 1400); } },
+            { label: 'Комплекс PRO · 2 800 ₽', cls: 'is-primary is-full', onClick: function () { pickSvc('Комплекс PRO', 2800); } },
+            { label: '✕ Отмена', cls: 'is-full', onClick: function () { addMsg('user', '✕ Отмена'); addMsg('bot', 'Запись отменена.'); showMenu(); } }
+        ]);
+    }
+
+    function pickSvc(name, price) {
+        state.service = name; state.price = price;
+        addMsg('user', name);
+        addMsg('bot', 'Шаг 2 из 3 — выбери свободное окно:');
+        var slots = ['Сегодня 18:00', 'Сегодня 20:00', 'Завтра 12:00', 'Завтра 15:00'];
+        setKb(slots.map(function (s) {
+            return { label: '🕒 ' + s, onClick: function () { pickSlot(s); } };
+        }));
+    }
+
+    function pickSlot(slot) {
+        state.slot = slot;
+        addMsg('user', '🕒 ' + slot);
+        addMsg('bot', 'Шаг 3 из 3 — на счёте 400 бонусных баллов.\nСписать их в счёт оплаты?');
+        setKb([
+            { label: '💎 Списать 400 б.', cls: 'is-green is-full', onClick: function () { finish(400); } },
+            { label: 'Без списания (' + fmt(state.price) + ')', cls: 'is-primary is-full', onClick: function () { finish(0); } }
+        ]);
+    }
+
+    function finish(bonus) {
+        var finalSum = Math.max(0, state.price - bonus);
+        var id = nextId++;
+        addMsg('user', bonus ? ('💎 Списать ' + bonus + ' б.') : 'Без списания');
+        addMsg('bot',
+            '✅ Заявка #' + id + ' принята.\nУслуга: ' + state.service + '\nВремя: ' + state.slot + '\nК оплате: ' + fmt(finalSum) + (bonus ? ' (списано ' + bonus + ' б.)' : '') + '\n\nЗаявка уже в таблице CRM справа →',
+            '┌── BOOKING CONFIRMED ──┐'
+        );
+        var order = { id: id, ch: channel, svc: state.service, slot: state.slot, sum: finalSum, status: 'Новый' };
+        orders.unshift(order);
+        renderCrm(id);
+        whJson.textContent = JSON.stringify({
+            event: 'booking.created',
+            order_id: id,
+            channel: channel.toLowerCase(),
+            service: state.service,
+            slot: state.slot,
+            bonus_used: bonus,
+            amount_rub: finalSum,
+            ts: new Date().toISOString()
+        }, null, 2);
+        showMenu();
+    }
+
+    function initChat() {
+        chatBody.innerHTML = '';
+        addMsg('bot', 'Привет! Я бот автозаписи.\nСчитаю бонусы и сразу передаю бронь в CRM.\n\nПопробуй пройти запись кнопкой ниже ↓', '┌── ORDERFLOW BOT v2 ───┐');
+        showMenu();
+    }
+
+    document.getElementById('btnTg').addEventListener('click', function () {
+        channel = 'Telegram';
+        this.classList.add('is-active');
+        document.getElementById('btnVk').classList.remove('is-active');
+        phone.classList.remove('is-vk');
+        document.getElementById('botAva').textContent = 'TG';
+        document.getElementById('botName').textContent = '@orderflow_studio_bot';
+    });
+    document.getElementById('btnVk').addEventListener('click', function () {
+        channel = 'VK';
+        this.classList.add('is-active');
+        document.getElementById('btnTg').classList.remove('is-active');
+        phone.classList.add('is-vk');
+        document.getElementById('botAva').textContent = 'VK';
+        document.getElementById('botName').textContent = 'Сообщество ВК · Бот';
+    });
+    document.getElementById('resetBtn').addEventListener('click', initChat);
+
+    renderCrm(0);
+    initChat();
+})();
+</script>
+</body>
+</html>
