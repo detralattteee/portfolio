@@ -9,7 +9,13 @@
   <link rel="stylesheet" href="./assets/editorial-fonts.css">
   <link rel="stylesheet" href="./assets/portfolio.css">
 </head>
-<body data-pal="0">
+<body data-pal="2">
+  <div class="wallpaper-stage" id="wallpaperStage" aria-hidden="true">
+    <div class="wallpaper-img is-active" id="wallpaperImgA"></div>
+    <div class="wallpaper-img" id="wallpaperImgB"></div>
+    <div class="wallpaper-vignette"></div>
+  </div>
+  <div class="theme-wave" id="themeWave" aria-hidden="true"></div>
   <canvas id="ditherCanvas" aria-hidden="true"></canvas>
 
   <div class="os-shell">
@@ -29,7 +35,12 @@
       </nav>
 
       <div class="wb-right">
-        <span class="wb-badge" id="waybarShaderBadge">WAVE · 3PX</span>
+        <div class="wb-pal-dots" role="group" aria-label="Тема и обои">
+          <button type="button" class="wb-dot is-active" data-shader-pal="2" title="MONO · Studio"><span class="swatch mono"></span></button>
+          <button type="button" class="wb-dot" data-shader-pal="0" title="EMBER · Flame"><span class="swatch ember"></span></button>
+          <button type="button" class="wb-dot" data-shader-pal="1" title="JADE · Talisman"><span class="swatch arch"></span></button>
+        </div>
+        <span class="wb-badge" id="waybarShaderBadge">STUDIO · 78%</span>
         <span class="wb-clock" id="waybarClock">23:10</span>
         <button type="button" class="wb-tg-btn" data-open-win="contact">@detrra</button>
       </div>
@@ -41,7 +52,7 @@
       <span class="desk-tick tr" aria-hidden="true">+</span>
       <span class="desk-tick bl" aria-hidden="true">+</span>
       <span class="desk-tick br" aria-hidden="true">+</span>
-      <div class="desktop-watermark" aria-hidden="true">detraOS · кликни по обоям для волны · Alt+1 вернуть окна</div>
+      <div class="desktop-watermark" aria-hidden="true">detraOS · Alt+1 вернуть окна</div>
 
       <!-- WINDOW 1: PROFILE.MD -->
       <section class="os-win" data-win="profile" aria-label="Профиль">
@@ -72,6 +83,7 @@
             <span class="chip-mono">PHP 8</span>
             <span class="chip-mono">SQLite</span>
             <span class="chip-mono">C11 / epoll</span>
+            <a href="https://cleanstationmusic.ru/" target="_blank" rel="noopener noreferrer" class="chip-mono chip-prod">Прод: cleanstationmusic.ru ↗</a>
           </div>
           <div class="prof-rates">
             <div class="rate-line"><span>Бот автозаписи · 2–3 дн</span><strong>от 15 000 ₽</strong></div>
@@ -80,6 +92,7 @@
           </div>
           <div class="prof-actions">
             <button type="button" class="btn-bone" data-open-win="contact">Написать @detrra</button>
+            <button type="button" class="btn-ghost btn-mob-works" data-open-win="projects">Смотреть работы →</button>
             <a href="https://github.com/detralattteee" target="_blank" rel="noopener noreferrer" class="btn-ghost">GitHub ↗</a>
           </div>
         </div>
@@ -203,7 +216,7 @@
         <div class="win-bar">
           <div class="win-bar-left">
             <span class="win-led" aria-hidden="true"></span>
-            <span class="win-title">shader.glsl — bayer 8×8 synth</span>
+            <span class="win-title">wallpaper.conf — hyprpaper live</span>
           </div>
           <div class="win-controls">
             <button type="button" class="win-ctrl" data-win-min aria-label="Свернуть">_</button>
@@ -213,38 +226,38 @@
         </div>
         <div class="win-body shader-body">
           <div class="shader-top-row">
-            <div class="seg-group" role="group" aria-label="Режим шейдера">
-              <button type="button" class="seg-btn is-active" data-shader-mode="0">WAVE</button>
-              <button type="button" class="seg-btn" data-shader-mode="1">VORTEX</button>
-              <button type="button" class="seg-btn" data-shader-mode="2">GRID</button>
+            <div class="seg-group" role="group" aria-label="Обои">
+              <button type="button" class="seg-btn is-active" data-shader-mode="0">STUDIO</button>
+              <button type="button" class="seg-btn" data-shader-mode="1">FLAME</button>
+              <button type="button" class="seg-btn" data-shader-mode="2">TALISMAN</button>
             </div>
-            <div class="seg-group" role="group" aria-label="Палитра шейдера">
+            <div class="seg-group" role="group" aria-label="Палитра интерфейса">
               <button type="button" class="seg-btn is-active" data-shader-pal="0"><span class="swatch ember" aria-hidden="true"></span>EMBER</button>
-              <button type="button" class="seg-btn" data-shader-pal="1"><span class="swatch arch" aria-hidden="true"></span>ARCH</button>
+              <button type="button" class="seg-btn" data-shader-pal="1"><span class="swatch arch" aria-hidden="true"></span>JADE</button>
               <button type="button" class="seg-btn" data-shader-pal="2"><span class="swatch mono" aria-hidden="true"></span>MONO</button>
             </div>
             <div class="shader-telemetry">
               <span class="shader-fps" id="shaderFps">60 FPS</span>
-              <span id="shaderCoords">X:0720 Y:0420</span>
+              <span id="shaderCoords">HYPRPAPER</span>
             </div>
           </div>
 
           <div class="shader-sliders">
             <label class="knob">
-              <span class="knob-label"><span>ЗЕРНО</span><strong id="valCell">3px</strong></span>
-              <input id="rngCell" type="range" min="2" max="8" step="1" value="3">
+              <span class="knob-label"><span>РАЗМЫТИЕ</span><strong id="valCell">10px</strong></span>
+              <input id="rngCell" type="range" min="0" max="24" step="2" value="10">
             </label>
             <label class="knob">
-              <span class="knob-label"><span>СКОРОСТЬ</span><strong id="valSpeed">1.0x</strong></span>
-              <input id="rngSpeed" type="range" min="0" max="2.5" step="0.1" value="1">
+              <span class="knob-label"><span>ИСКРЫ</span><strong id="valSpeed">1.0x</strong></span>
+              <input id="rngSpeed" type="range" min="0" max="2.5" step="0.1" value="1.0">
             </label>
             <label class="knob">
-              <span class="knob-label"><span>ЯРКОСТЬ</span><strong id="valInt">105%</strong></span>
-              <input id="rngInt" type="range" min="0.4" max="1.4" step="0.05" value="1.05">
+              <span class="knob-label"><span>ЯРКОСТЬ</span><strong id="valInt">92%</strong></span>
+              <input id="rngInt" type="range" min="0.35" max="1.25" step="0.05" value="0.92">
             </label>
             <label class="knob">
-              <span class="knob-label"><span>СТЕКЛО</span><strong id="valGlass">80%</strong></span>
-              <input id="rngGlass" type="range" min="0.35" max="0.95" step="0.02" value="0.80">
+              <span class="knob-label"><span>СТЕКЛО</span><strong id="valGlass">58%</strong></span>
+              <input id="rngGlass" type="range" min="0.30" max="0.92" step="0.02" value="0.58">
             </label>
             <button type="button" class="pulse-btn" id="shaderPulseBtn">PULSE ✦</button>
           </div>
@@ -295,7 +308,7 @@
         <button type="button" class="dock-app" data-app-launch="profile">profile.md</button>
         <button type="button" class="dock-app" data-app-launch="projects">projects</button>
         <button type="button" class="dock-app" data-app-launch="terminal">eye.ascii</button>
-        <button type="button" class="dock-app" data-app-launch="shader">shader.glsl</button>
+        <button type="button" class="dock-app" data-app-launch="shader">wallpaper</button>
         <span class="dock-sep" aria-hidden="true"></span>
         <button type="button" class="dock-app" data-app-launch="contact">@detrra</button>
       </div>
