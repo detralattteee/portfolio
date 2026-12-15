@@ -1,0 +1,470 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KRONOS DETAILING · Детейлинг-центр — Live-демо от detra</title>
+<link rel="stylesheet" href="../../assets/fonts.css">
+<style>
+:root {
+    --bg: #080706;
+    --surface: #120F0D;
+    --surface-2: #1A1512;
+    --ink: #F5F2ED;
+    --muted: #9D938B;
+    --line: rgba(240, 161, 86, 0.12);
+    --line-strong: rgba(240, 161, 86, 0.26);
+    --accent: #F09A4B;
+    --accent-hi: #F9B876;
+    --accent-border: rgba(240, 154, 75, 0.48);
+    --accent-dim: rgba(240, 154, 75, 0.15);
+    --accent-ink: #0C0805;
+}
+:root[data-pal="1"] {
+    --bg: #06090F;
+    --surface: #0D131D;
+    --surface-2: #131C2B;
+    --ink: #EEF5FB;
+    --muted: #8FA3B8;
+    --line: rgba(92, 196, 248, 0.14);
+    --line-strong: rgba(92, 196, 248, 0.28);
+    --accent: #5CC4F8;
+    --accent-hi: #8AD7FF;
+    --accent-border: rgba(92, 196, 248, 0.50);
+    --accent-dim: rgba(92, 196, 248, 0.15);
+    --accent-ink: #040C14;
+}
+:root[data-pal="2"] {
+    --bg: #08080A;
+    --surface: #111115;
+    --surface-2: #19191F;
+    --ink: #F5F5F7;
+    --muted: #93939E;
+    --line: rgba(255, 255, 255, 0.10);
+    --line-strong: rgba(255, 255, 255, 0.22);
+    --accent: #F4F3F0;
+    --accent-hi: #FFFFFF;
+    --accent-border: rgba(244, 243, 240, 0.42);
+    --accent-dim: rgba(244, 243, 240, 0.12);
+    --accent-ink: #09090B;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Manrope', -apple-system, sans-serif;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+}
+.wrap { max-width: 1240px; margin: 0 auto; padding: 0 clamp(16px, 4vw, 40px); }
+
+.topbar {
+    position: sticky; top: 0; z-index: 40;
+    background: rgba(8, 8, 10, 0.94);
+    border-bottom: 1px solid var(--line);
+}
+.topbar-in {
+    height: 68px; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+}
+.brand {
+    display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--ink);
+    font-family: 'Unbounded', sans-serif; font-size: 13px; font-weight: 700; letter-spacing: 0.1em;
+}
+.brand-mark {
+    width: 28px; height: 28px; border-radius: 6px; background: var(--accent); color: var(--accent-ink);
+    display: grid; place-items: center; font-weight: 800; font-size: 13px;
+}
+.nav-links { display: flex; align-items: center; gap: 22px; font-size: 13.5px; }
+.nav-links a { color: var(--muted); text-decoration: none; transition: color 160ms; }
+.nav-links a:hover { color: var(--ink); }
+.demo-back {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 7px 13px; border-radius: 8px;
+    border: 1px solid var(--line-strong); background: var(--surface);
+    color: var(--ink); text-decoration: none; font-size: 12.5px; font-weight: 600;
+}
+.demo-back:hover { border-color: var(--accent); color: var(--accent); }
+
+.hero {
+    padding: clamp(36px, 5vw, 64px) 0 clamp(44px, 5vw, 72px);
+    display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.15fr); gap: 36px; align-items: center;
+}
+.kicker {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace;
+    font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--accent); margin-bottom: 14px;
+}
+.kicker::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+h1 {
+    margin: 0 0 16px;
+    font-family: 'Unbounded', sans-serif;
+    font-size: clamp(28px, 3.8vw, 48px);
+    font-weight: 700; line-height: 1.08; letter-spacing: -0.03em;
+}
+.hero-sub { margin: 0 0 26px; color: var(--muted); font-size: 16px; max-width: 50ch; }
+.hero-cta { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 28px; }
+.btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    height: 46px; padding: 0 22px; border-radius: 8px; border: 1px solid var(--line-strong);
+    background: var(--surface-2); color: var(--ink); font-family: inherit; font-size: 14px; font-weight: 700;
+    text-decoration: none; cursor: pointer; transition: transform 150ms, border-color 150ms, background 150ms;
+}
+.btn:hover { transform: translateY(-1px); border-color: var(--ink); }
+.btn-accent { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn-accent:hover { background: var(--accent-hi); border-color: var(--accent-hi); }
+
+.specs-row {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;
+    padding-top: 20px; border-top: 1px solid var(--line);
+}
+.spec-val { font-family: 'Unbounded', sans-serif; font-size: 16px; font-weight: 700; }
+.spec-lbl { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+/* Interactive Before/After Comparison Slider */
+.ba-wrap {
+    position: relative; border-radius: 16px; overflow: hidden;
+    border: 1px solid var(--line-strong); background: var(--surface);
+    aspect-ratio: 16 / 10; user-select: none; -webkit-user-select: none;
+    cursor: ew-resize;
+}
+.ba-layer { position: absolute; inset: 0; }
+.ba-layer img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
+.ba-before {
+    clip-path: inset(0 52% 0 0);
+}
+.ba-before img {
+    filter: saturate(0.28) brightness(0.76) contrast(0.84) sepia(0.18);
+}
+.ba-before::after {
+    content: ''; position: absolute; inset: 0;
+    background:
+        repeating-linear-gradient(125deg, rgba(255,255,255,0.03) 0 1px, transparent 1px 9px),
+        radial-gradient(circle at 40% 55%, rgba(180,170,150,0.16), transparent 60%);
+    pointer-events: none;
+}
+.ba-after img { filter: contrast(1.08) saturate(1.12); }
+.ba-tag {
+    position: absolute; top: 14px; z-index: 4;
+    padding: 5px 10px; border-radius: 6px;
+    font-family: ui-monospace, Menlo, monospace; font-size: 10.5px; font-weight: 700; letter-spacing: 0.1em;
+    background: rgba(8, 8, 10, 0.86); border: 1px solid var(--line-strong);
+}
+.ba-tag.left { left: 14px; color: var(--muted); }
+.ba-tag.right { right: 14px; color: var(--accent); border-color: var(--accent-border); }
+.ba-divider {
+    position: absolute; top: 0; bottom: 0; left: 48%; z-index: 5;
+    width: 2px; background: var(--accent); transform: translateX(-50%); pointer-events: none;
+}
+.ba-handle {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    width: 38px; height: 38px; border-radius: 50%;
+    background: var(--accent); color: var(--accent-ink); font-weight: 800; font-size: 13px;
+    display: grid; place-items: center; box-shadow: 0 4px 20px rgba(0,0,0,0.65);
+}
+.ba-hint {
+    position: absolute; left: 14px; bottom: 12px; z-index: 4;
+    font-family: ui-monospace, Menlo, monospace; font-size: 10.5px; color: rgba(255,255,255,0.75);
+    background: rgba(8, 8, 10, 0.78); padding: 4px 9px; border-radius: 5px;
+}
+
+/* Calculator Section */
+.sec { padding: 52px 0; border-top: 1px solid var(--line); }
+.sec-head { margin-bottom: 26px; }
+.sec-title { margin: 0 0 8px; font-family: 'Unbounded', sans-serif; font-size: clamp(22px, 2.8vw, 34px); letter-spacing: -0.025em; }
+.sec-desc { margin: 0; color: var(--muted); max-width: 58ch; }
+
+.calc-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.85fr); gap: 22px; align-items: start; }
+.card {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 22px;
+}
+.step-lbl {
+    font-family: ui-monospace, Menlo, monospace; font-size: 11px; font-weight: 700;
+    letter-spacing: 0.12em; color: var(--muted); text-transform: uppercase; margin-bottom: 12px;
+}
+.class-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 22px; }
+.class-btn {
+    padding: 13px 12px; border-radius: 10px; border: 1px solid var(--line);
+    background: var(--surface-2); color: var(--ink); font-family: inherit; cursor: pointer;
+    text-align: left; transition: border-color 140ms, background 140ms;
+}
+.class-btn strong { display: block; font-size: 14px; margin-bottom: 2px; }
+.class-btn span { font-size: 11.5px; color: var(--muted); }
+.class-btn.is-active { border-color: var(--accent); background: var(--accent-dim); }
+.class-btn.is-active strong { color: var(--accent); }
+
+.svc-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.svc-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 13px 14px; border-radius: 10px; border: 1px solid var(--line);
+    background: var(--surface-2); color: var(--ink); font-family: inherit; cursor: pointer;
+    text-align: left; transition: border-color 140ms, background 140ms;
+}
+.svc-item.is-active { border-color: var(--accent); background: var(--accent-dim); }
+.svc-name { font-size: 13.5px; font-weight: 600; display: block; }
+.svc-meta { font-size: 11.5px; color: var(--muted); }
+.svc-price {
+    font-family: ui-monospace, Menlo, monospace; font-size: 13px; font-weight: 700;
+    color: var(--ink); white-space: nowrap;
+}
+.svc-item.is-active .svc-price { color: var(--accent); }
+
+.summary-card { border-color: var(--line-strong); position: sticky; top: 88px; }
+.sum-total {
+    font-family: 'Unbounded', sans-serif; font-size: clamp(28px, 3vw, 38px); font-weight: 700;
+    color: var(--accent); font-variant-numeric: tabular-nums; margin: 4px 0 6px;
+}
+.sum-meta { font-size: 13px; color: var(--muted); margin-bottom: 16px; }
+.sum-picked {
+    border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+    padding: 12px 0; margin-bottom: 16px; display: flex; flex-direction: column; gap: 8px;
+    font-size: 13px; min-height: 60px;
+}
+.sum-picked-row { display: flex; justify-content: space-between; gap: 10px; }
+.sum-picked-row span:last-child { font-family: ui-monospace, Menlo, monospace; color: var(--muted); }
+.field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; font-size: 12px; color: var(--muted); }
+.field input {
+    height: 42px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--line-strong);
+    background: var(--surface-2); color: var(--ink); font-family: inherit; font-size: 14px; outline: none;
+}
+.field input:focus { border-color: var(--accent); }
+.book-msg { font-size: 13px; margin-top: 10px; color: #34D399; min-height: 20px; }
+
+footer {
+    border-top: 1px solid var(--line); padding: 26px 0 40px;
+    font-size: 13px; color: var(--muted);
+    display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+}
+footer a { color: var(--ink); text-decoration: none; }
+
+@media (max-width: 920px) {
+    .hero, .calc-grid { grid-template-columns: 1fr; }
+    .svc-list { grid-template-columns: 1fr; }
+    .nav-links { display: none; }
+}
+@media (max-width: 520px) {
+    body { overflow-x: hidden; }
+    .hero { padding: 24px 0 32px; gap: 24px; }
+    h1 { font-size: 26px; }
+    .hero-sub { font-size: 14.5px; }
+    .hero-cta .btn { width: 100%; }
+    .specs-row { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .spec-val { font-size: 13px; }
+    .spec-lbl { font-size: 11px; }
+    .class-row { grid-template-columns: 1fr; }
+    .summary-card { position: static; }
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+    <div class="wrap topbar-in">
+        <a class="brand" href="#">
+            <span class="brand-mark">K</span>
+            <span>KRONOS DETAILING</span>
+        </a>
+        <nav class="nav-links">
+            <a href="#compare">До / После</a>
+            <a href="#calc">Калькулятор</a>
+            <a href="https://t.me/detrra" target="_blank" rel="noopener">Заказать такой сайт ↗</a>
+        </nav>
+        <a class="demo-back" href="../../index.html">← В портфолио detra</a>
+    </div>
+</header>
+
+<main class="wrap">
+    <section class="hero" id="compare">
+        <div>
+            <div class="kicker">ДЕМО · ДЕТЕЙЛИНГ-ЦЕНТР</div>
+            <h1>Кузов в зеркале.<br>Защита на 3 года.</h1>
+            <p class="hero-sub">Полировка, керамика 9H и оклейка плёнкой. Работаем в чистом боксе, присылаем фото после каждого этапа.</p>
+            <div class="hero-cta">
+                <a class="btn btn-accent" href="#calc">Рассчитать стоимость ↓</a>
+                <a class="btn" href="https://t.me/detrra" target="_blank" rel="noopener">Заказать такой же в TG</a>
+            </div>
+            <div class="specs-row">
+                <div><div class="spec-val">9H · 2 слоя</div><div class="spec-lbl">Керамика GYEON</div></div>
+                <div><div class="spec-val">200 мкм</div><div class="spec-lbl">Полиуретан PPF</div></div>
+                <div><div class="spec-val">3 года</div><div class="spec-lbl">Гарантия на работы</div></div>
+            </div>
+        </div>
+
+        <div class="ba-wrap" id="baSlider" role="slider" aria-label="Сравнение До и После полировки" aria-valuemin="5" aria-valuemax="95" aria-valuenow="48" tabindex="0">
+            <div class="ba-layer ba-after">
+                <img src="./hero.jpg" alt="После полировки и керамики KRONOS">
+            </div>
+            <div class="ba-layer ba-before" id="baBefore">
+                <img src="./hero.jpg" alt="До полировки">
+            </div>
+            <span class="ba-tag left">ДО · ПАУТИНКА И МАТ</span>
+            <span class="ba-tag right">ПОСЛЕ · КЕРАМИКА 9H</span>
+            <div class="ba-divider" id="baDivider"><div class="ba-handle">↔</div></div>
+            <span class="ba-hint">ПОТЯНИТЕ ПОЛЗУНОК ВЛЕВО / ВПРАВО</span>
+        </div>
+    </section>
+
+    <section class="sec" id="calc">
+        <div class="sec-head">
+            <div class="kicker">РАСЧЁТ ЦЕНЫ</div>
+            <h2 class="sec-title">Калькулятор детейлинга</h2>
+            <p class="sec-desc">Выберите класс авто и нужные услуги — ориентировочная смета и время работы обновятся справа.</p>
+        </div>
+
+        <div class="calc-grid">
+            <div class="card">
+                <div class="step-lbl">1. Класс автомобиля</div>
+                <div class="class-row" id="classRow">
+                    <button type="button" class="class-btn is-active" data-mul="1.0" data-label="Седан / Купе">
+                        <strong>Седан / Купе</strong><span>×1.0 · база</span>
+                    </button>
+                    <button type="button" class="class-btn" data-mul="1.18" data-label="Кроссовер">
+                        <strong>Кроссовер</strong><span>×1.18 · SUV</span>
+                    </button>
+                    <button type="button" class="class-btn" data-mul="1.35" data-label="Внедорожник">
+                        <strong>Внедорожник</strong><span>×1.35 · XXL</span>
+                    </button>
+                </div>
+
+                <div class="step-lbl">2. Выберите услуги</div>
+                <div class="svc-list" id="svcList">
+                    <button type="button" class="svc-item is-active" data-name="Полировка кузова" data-price="14000" data-hours="6">
+                        <div><span class="svc-name">Восстановительная полировка</span><span class="svc-meta">Убираем паутинку и риски · 6 ч</span></div>
+                        <span class="svc-price">14 000 ₽</span>
+                    </button>
+                    <button type="button" class="svc-item is-active" data-name="Керамика 9H (2 слоя)" data-price="18000" data-hours="4">
+                        <div><span class="svc-name">Керамика 9H (2 слоя)</span><span class="svc-meta">Гидрофоб + блеск · 4 ч</span></div>
+                        <span class="svc-price">18 000 ₽</span>
+                    </button>
+                    <button type="button" class="svc-item" data-name="Бронеплёнка зон риска" data-price="38000" data-hours="10">
+                        <div><span class="svc-name">Оклейка зон риска PPF</span><span class="svc-meta">Бампер, капот, фары · 10 ч</span></div>
+                        <span class="svc-price">38 000 ₽</span>
+                    </button>
+                    <button type="button" class="svc-item" data-name="Химчистка салона" data-price="9500" data-hours="5">
+                        <div><span class="svc-name">Детейлинг-химчистка</span><span class="svc-meta">Кожа, алькантара, озон · 5 ч</span></div>
+                        <span class="svc-price">9 500 ₽</span>
+                    </button>
+                    <button type="button" class="svc-item" data-name="Шумоизоляция (4 двери)" data-price="16000" data-hours="5">
+                        <div><span class="svc-name">Шумоизоляция (4 двери)</span><span class="svc-meta">3 слоя вибро/шумо · 5 ч</span></div>
+                        <span class="svc-price">16 000 ₽</span>
+                    </button>
+                    <button type="button" class="svc-item" data-name="Антихром элементов" data-price="11000" data-hours="4">
+                        <div><span class="svc-name">Антихром молдингов</span><span class="svc-meta">Чёрный глянец / сатин · 4 ч</span></div>
+                        <span class="svc-price">11 000 ₽</span>
+                    </button>
+                </div>
+            </div>
+
+            <form class="card summary-card" id="bookForm">
+                <div class="step-lbl">Предварительная смета</div>
+                <div class="sum-total" id="sumTotal">32 000 ₽</div>
+                <div class="sum-meta" id="sumMeta">Седан / Купе · срок в боксе ~10 ч</div>
+                <div class="sum-picked" id="sumPicked"></div>
+
+                <label class="field">Ваше имя и авто
+                    <input type="text" id="carInput" placeholder="Алексей · BMW G20" required>
+                </label>
+                <label class="field">Телефон / Telegram
+                    <input type="text" id="phoneInput" placeholder="+7 (920) 000-00-00" required>
+                </label>
+                <button type="submit" class="btn btn-accent" style="width:100%;">Забронировать бокс →</button>
+                <div class="book-msg" id="bookMsg"></div>
+            </form>
+        </div>
+    </section>
+</main>
+
+<footer class="wrap">
+    <span>KRONOS DETAILING · Демо-проект из портфолио <strong>detra</strong></span>
+    <span><a href="../../index.html">← Вернуться в портфолио</a> · <a href="https://t.me/detrra" target="_blank" rel="noopener">Telegram @detrra ↗</a></span>
+</footer>
+
+<script>
+(function () {
+    var qPal = new URLSearchParams(location.search).get('pal');
+    if (qPal && !document.documentElement.dataset.pal) document.documentElement.dataset.pal = qPal;
+
+    // 1. Before/After Slider
+    var wrap = document.getElementById('baSlider');
+    var before = document.getElementById('baBefore');
+    var divider = document.getElementById('baDivider');
+    var pct = 48;
+    function setPct(v) {
+        pct = Math.max(5, Math.min(95, v));
+        before.style.clipPath = 'inset(0 ' + (100 - pct).toFixed(2) + '% 0 0)';
+        divider.style.left = pct.toFixed(2) + '%';
+        wrap.setAttribute('aria-valuenow', Math.round(pct));
+    }
+    var dragging = false;
+    function updateFromClientX(cx) {
+        var r = wrap.getBoundingClientRect();
+        setPct(((cx - r.left) / Math.max(1, r.width)) * 100);
+    }
+    wrap.addEventListener('pointerdown', function (e) { dragging = true; wrap.setPointerCapture(e.pointerId); updateFromClientX(e.clientX); });
+    wrap.addEventListener('pointermove', function (e) { if (dragging) updateFromClientX(e.clientX); });
+    wrap.addEventListener('pointerup', function () { dragging = false; });
+    wrap.addEventListener('pointercancel', function () { dragging = false; });
+    wrap.addEventListener('keydown', function (e) {
+        if (e.key === 'ArrowLeft') setPct(pct - 4);
+        if (e.key === 'ArrowRight') setPct(pct + 4);
+    });
+
+    // 2. Interactive Detailing Calculator
+    var mul = 1.0, clsLabel = 'Седан / Купе';
+    var classBtns = Array.from(document.querySelectorAll('#classRow .class-btn'));
+    var svcBtns = Array.from(document.querySelectorAll('#svcList .svc-item'));
+    var sumTotal = document.getElementById('sumTotal');
+    var sumMeta = document.getElementById('sumMeta');
+    var sumPicked = document.getElementById('sumPicked');
+
+    function fmt(n) { return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' ₽'; }
+    function recalc() {
+        var total = 0, hrs = 0;
+        sumPicked.innerHTML = '';
+        svcBtns.forEach(function (b) {
+            var base = Number(b.dataset.price);
+            var adj = Math.round((base * mul) / 100) * 100;
+            b.querySelector('.svc-price').textContent = fmt(adj);
+            if (b.classList.contains('is-active')) {
+                total += adj;
+                hrs += Number(b.dataset.hours);
+                var row = document.createElement('div');
+                row.className = 'sum-picked-row';
+                row.innerHTML = '<span>' + b.dataset.name + '</span><span>' + fmt(adj) + '</span>';
+                sumPicked.appendChild(row);
+            }
+        });
+        if (!sumPicked.children.length) {
+            sumPicked.innerHTML = '<span style="color:var(--muted)">Выберите хотя бы одну услугу слева</span>';
+        }
+        sumTotal.textContent = fmt(total);
+        sumMeta.textContent = clsLabel + ' · ориентировочно в боксе ~' + (hrs || 2) + ' ч';
+    }
+    classBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            classBtns.forEach(function (x) { x.classList.remove('is-active'); });
+            btn.classList.add('is-active');
+            mul = Number(btn.dataset.mul);
+            clsLabel = btn.dataset.label;
+            recalc();
+        });
+    });
+    svcBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            btn.classList.toggle('is-active');
+            recalc();
+        });
+    });
+    recalc();
+
+    document.getElementById('bookForm').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var car = document.getElementById('carInput').value.trim();
+        document.getElementById('bookMsg').textContent = '✓ Демо-заявка принята (' + car + ' · ' + sumTotal.textContent + '). На реальном сайте она сразу уходит в Telegram и CRM.';
+        this.reset();
+    });
+})();
+</script>
+</body>
+</html>
