@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>detraOS — Игорь Лебедев</title>
+  <meta name="description" content="detraOS — портфолио Игоря Лебедева: сайты, боты для Telegram и VK, мини-CRM и утилиты на C11.">
+  <meta name="theme-color" content="#060608">
+  <link rel="stylesheet" href="./assets/editorial-fonts.css">
+  <link rel="stylesheet" href="./assets/portfolio.css">
+</head>
+<body data-pal="0">
+  <canvas id="ditherCanvas" aria-hidden="true"></canvas>
+
+  <div class="os-shell">
+    <!-- TOP HYPRLAND WAYBAR -->
+    <header class="waybar">
+      <div class="wb-left">
+        <span class="wb-brand"><span class="wb-led" aria-hidden="true"></span>detraOS</span>
+        <span class="wb-sep">/</span>
+        <span class="wb-focused" id="waybarFocused">~/projects</span>
+      </div>
+
+      <nav class="wb-center" aria-label="Пресеты окон">
+        <button type="button" class="wb-preset is-active" data-preset="desktop">01 Desktop</button>
+        <button type="button" class="wb-preset" data-preset="focus">02 Focus</button>
+        <button type="button" class="wb-preset" data-preset="lab">03 Lab</button>
+        <button type="button" class="wb-preset" data-preset="clean">○ Clean</button>
+      </nav>
+
+      <div class="wb-right">
+        <span class="wb-badge" id="waybarShaderBadge">WAVE · 3PX</span>
+        <span class="wb-clock" id="waybarClock">23:10</span>
+        <button type="button" class="wb-tg-btn" data-open-win="contact">@detrra</button>
+      </div>
+    </header>
+
+    <!-- DRAGGABLE / RESIZABLE / TILEABLE DESKTOP -->
+    <main class="os-desktop" id="osDesktop">
+      <span class="desk-tick tl" aria-hidden="true">+</span>
+      <span class="desk-tick tr" aria-hidden="true">+</span>
+      <span class="desk-tick bl" aria-hidden="true">+</span>
+      <span class="desk-tick br" aria-hidden="true">+</span>
+      <div class="desktop-watermark" aria-hidden="true">detraOS · кликни по обоям для волны · Alt+1 вернуть окна</div>
+
+      <!-- WINDOW 1: PROFILE.MD -->
+      <section class="os-win" data-win="profile" aria-label="Профиль">
+        <div class="win-bar">
+          <div class="win-bar-left">
+            <span class="win-led" aria-hidden="true"></span>
+            <span class="win-title">~/profile.md</span>
+          </div>
+          <div class="win-controls">
+            <button type="button" class="win-ctrl" data-win-min aria-label="Свернуть">_</button>
+            <button type="button" class="win-ctrl" data-win-max aria-label="Развернуть">□</button>
+            <button type="button" class="win-ctrl is-close" data-win-close aria-label="Закрыть">×</button>
+          </div>
+        </div>
+        <div class="win-body">
+          <div class="prof-head">
+            <h1 class="prof-name">Игорь Лебедев</h1>
+            <span class="prof-loc">YAR · UTC+3</span>
+          </div>
+          <p class="prof-role">detra // Web · TG/VK Bots · C11 / Linux</p>
+          <p class="prof-bio">
+            Пишу сайты без конструкторов, ботов записи в TG и VK с мини-CRM и сетевые утилиты на C11. Первый рабочий билд показываю за 1–2 дня.
+          </p>
+          <div class="prof-chips">
+            <span class="chip-mono">JS / TS</span>
+            <span class="chip-mono">WebGL</span>
+            <span class="chip-mono">Python</span>
+            <span class="chip-mono">PHP 8</span>
+            <span class="chip-mono">SQLite</span>
+            <span class="chip-mono">C11 / epoll</span>
+          </div>
+          <div class="prof-rates">
+            <div class="rate-line"><span>Бот автозаписи · 2–3 дн</span><strong>от 15 000 ₽</strong></div>
+            <div class="rate-line"><span>Сайт с нуля · 4–5 дн</span><strong>от 20 000 ₽</strong></div>
+            <div class="rate-line"><span>Сайт + боты + CRM · 5–7 дн</span><strong>от 30 000 ₽</strong></div>
+          </div>
+          <div class="prof-actions">
+            <button type="button" class="btn-bone" data-open-win="contact">Написать @detrra</button>
+            <a href="https://github.com/detralattteee" target="_blank" rel="noopener noreferrer" class="btn-ghost">GitHub ↗</a>
+          </div>
+        </div>
+        <div class="win-resize" aria-hidden="true"></div>
+      </section>
+
+      <!-- WINDOW 2: LIVE EMBEDDED PROJECTS BROWSER -->
+      <section class="os-win" data-win="projects" aria-label="Проекты">
+        <div class="win-bar">
+          <div class="win-bar-left">
+            <span class="win-led" aria-hidden="true"></span>
+            <span class="win-title">~/projects — live browser</span>
+          </div>
+          <div class="win-controls">
+            <button type="button" class="win-ctrl" data-win-min aria-label="Свернуть">_</button>
+            <button type="button" class="win-ctrl" data-win-max aria-label="Развернуть">□</button>
+            <button type="button" class="win-ctrl is-close" data-win-close aria-label="Закрыть">×</button>
+          </div>
+        </div>
+        <div class="win-body proj-win-body">
+          <div class="proj-tabs" role="tablist" aria-label="Выбор проекта">
+            <button type="button" class="proj-tab is-active" data-proj-tab="0" role="tab" aria-selected="true"><span class="live-dot" aria-hidden="true"></span><span>01</span>KRONOS</button>
+            <button type="button" class="proj-tab" data-proj-tab="1" role="tab" aria-selected="false"><span class="live-dot" aria-hidden="true"></span><span>02</span>OrderFlow</button>
+            <button type="button" class="proj-tab" data-proj-tab="2" role="tab" aria-selected="false"><span class="live-dot" aria-hidden="true"></span><span>03</span>tcpproxy</button>
+            <button type="button" class="proj-tab" data-proj-tab="3" role="tab" aria-selected="false"><span>04</span>Clean Station ↗</button>
+          </div>
+
+          <div class="proj-toolbar">
+            <button type="button" class="tb-icon" id="pReloadBtn" aria-label="Перезагрузить превью" title="Перезагрузить">↻</button>
+            <div class="tb-url-box">
+              <span class="tb-url" id="pUrl">demos/kronos-detailing</span>
+              <span class="tb-kind" id="pKind">live · можно кликать</span>
+            </div>
+            <button type="button" class="tb-zoom" id="pZoomBtn" title="Масштаб внутри окна">80%</button>
+            <a id="pSecondary" href="" target="_blank" rel="noopener noreferrer" class="tb-link" hidden>GitHub ↗</a>
+            <a id="pPrimary" href="./demos/kronos-detailing/" target="_blank" rel="noopener noreferrer" class="tb-open">На весь экран ↗</a>
+          </div>
+
+          <div class="proj-stage-wrap" id="projStageWrap">
+            <div class="iframe-scale-box is-scaled" id="pFrameBox">
+              <iframe
+                id="pFrame"
+                class="proj-iframe"
+                src="./demos/kronos-detailing/"
+                title="Интерактивное демо проекта"
+                loading="eager"
+              ></iframe>
+            </div>
+
+            <!-- Full-bleed production card for sites with X-Frame-Options: DENY -->
+            <div class="proj-prod-view" id="pProdView" hidden>
+              <img id="pProdImg" src="./assets/shots/shot-cleanstation.png?v=dark" alt="Clean Station Music">
+              <div class="proj-prod-scrim"></div>
+              <div class="proj-prod-overlay">
+                <div class="proj-prod-meta">
+                  <span class="chip-mono">прод · X-Frame-Options: DENY</span>
+                  <span class="chip-mono">Three.js · PHP 8 · SQLite · TG / VK</span>
+                </div>
+                <h2 class="proj-prod-title" id="pProdTitle">Clean Station Music</h2>
+                <p class="proj-prod-desc" id="pProdDesc">
+                  Прод-сайт студии звукозаписи в Ярославле: 3D-винил на Three.js, приёмка миксов по таймкодам с защитой до оплаты, своя CRM и 3 бота в TG/VK.
+                </p>
+                <div class="proj-prod-actions">
+                  <a href="https://cleanstationmusic.ru/" target="_blank" rel="noopener noreferrer" class="btn-bone">Открыть cleanstationmusic.ru ↗</a>
+                  <a href="https://cleanstationmusic.ru/review/demo" target="_blank" rel="noopener noreferrer" class="btn-ghost">Демо приёмки миксов ↗</a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="win-resize" aria-hidden="true"></div>
+      </section>
+
+      <!-- WINDOW 3: ASCII EYE + INTERACTIVE ZSH TERMINAL -->
+      <section class="os-win" data-win="terminal" aria-label="ASCII глаз и терминал">
+        <div class="win-bar">
+          <div class="win-bar-left">
+            <span class="win-led" aria-hidden="true"></span>
+            <div class="win-mode-tabs" role="tablist" aria-label="Режим окна">
+              <button type="button" class="win-mode-btn is-active" data-term-tab="eye" role="tab" aria-selected="true">eye.ascii</button>
+              <button type="button" class="win-mode-btn" data-term-tab="zsh" role="tab" aria-selected="false">zsh</button>
+            </div>
+          </div>
+          <div class="win-controls">
+            <button type="button" class="win-ctrl" data-win-min aria-label="Свернуть">_</button>
+            <button type="button" class="win-ctrl" data-win-max aria-label="Развернуть">□</button>
+            <button type="button" class="win-ctrl is-close" data-win-close aria-label="Закрыть">×</button>
+          </div>
+        </div>
+
+        <!-- LIVE 3D ASCII EYE VIEW (default) -->
+        <div class="win-body eye-body" id="eyePane">
+          <canvas id="asciiEyeCanvas" class="eye-canvas" aria-label="Аниме ASCII-глаз, следящий за курсором"></canvas>
+          <div class="eye-hud">
+            <span id="eyeAngles">YAW +00° · PITCH +00°</span>
+            <span id="eyeThemeTag">IRIS: EMBER · клик — моргнуть</span>
+          </div>
+        </div>
+
+        <!-- INTERACTIVE ZSH TERMINAL VIEW (1-click toggle) -->
+        <div class="win-body term-body" id="zshPane" hidden>
+          <div class="term-log" id="termLog" aria-live="polite"></div>
+          <div class="term-quick">
+            <button type="button" class="term-pill" data-term-cmd="help">help</button>
+            <button type="button" class="term-pill" data-term-cmd="projects">projects</button>
+            <button type="button" class="term-pill" data-term-cmd="open tcpproxy">open tcpproxy</button>
+            <button type="button" class="term-pill" data-term-cmd="shader vortex">shader vortex</button>
+            <button type="button" class="term-pill" data-term-cmd="price">price</button>
+            <button type="button" class="term-pill" data-term-cmd="tg">tg</button>
+          </div>
+          <div class="term-prompt-row">
+            <span class="term-ps1">detra@arch ~ %</span>
+            <input id="termInput" class="term-input" type="text" autocomplete="off" spellcheck="false" placeholder="help · projects · shader vortex (Tab — автодополнение)" aria-label="Команда терминала">
+          </div>
+        </div>
+        <div class="win-resize" aria-hidden="true"></div>
+      </section>
+
+      <!-- WINDOW 4: SHADER.GLSL LIVE SYNTH -->
+      <section class="os-win" data-win="shader" aria-label="Пульт шейдера">
+        <div class="win-bar">
+          <div class="win-bar-left">
+            <span class="win-led" aria-hidden="true"></span>
+            <span class="win-title">shader.glsl — bayer 8×8 synth</span>
+          </div>
+          <div class="win-controls">
+            <button type="button" class="win-ctrl" data-win-min aria-label="Свернуть">_</button>
+            <button type="button" class="win-ctrl" data-win-max aria-label="Развернуть">□</button>
+            <button type="button" class="win-ctrl is-close" data-win-close aria-label="Закрыть">×</button>
+          </div>
+        </div>
+        <div class="win-body shader-body">
+          <div class="shader-top-row">
+            <div class="seg-group" role="group" aria-label="Режим шейдера">
+              <button type="button" class="seg-btn is-active" data-shader-mode="0">WAVE</button>
+              <button type="button" class="seg-btn" data-shader-mode="1">VORTEX</button>
+              <button type="button" class="seg-btn" data-shader-mode="2">GRID</button>
+            </div>
+            <div class="seg-group" role="group" aria-label="Палитра шейдера">
+              <button type="button" class="seg-btn is-active" data-shader-pal="0"><span class="swatch ember" aria-hidden="true"></span>EMBER</button>
+              <button type="button" class="seg-btn" data-shader-pal="1"><span class="swatch arch" aria-hidden="true"></span>ARCH</button>
+              <button type="button" class="seg-btn" data-shader-pal="2"><span class="swatch mono" aria-hidden="true"></span>MONO</button>
+            </div>
+            <div class="shader-telemetry">
+              <span class="shader-fps" id="shaderFps">60 FPS</span>
+              <span id="shaderCoords">X:0720 Y:0420</span>
+            </div>
+          </div>
+
+          <div class="shader-sliders">
+            <label class="knob">
+              <span class="knob-label"><span>ЗЕРНО</span><strong id="valCell">3px</strong></span>
+              <input id="rngCell" type="range" min="2" max="8" step="1" value="3">
+            </label>
+            <label class="knob">
+              <span class="knob-label"><span>СКОРОСТЬ</span><strong id="valSpeed">1.0x</strong></span>
+              <input id="rngSpeed" type="range" min="0" max="2.5" step="0.1" value="1">
+            </label>
+            <label class="knob">
+              <span class="knob-label"><span>ЯРКОСТЬ</span><strong id="valInt">105%</strong></span>
+              <input id="rngInt" type="range" min="0.4" max="1.4" step="0.05" value="1.05">
+            </label>
+            <label class="knob">
+              <span class="knob-label"><span>СТЕКЛО</span><strong id="valGlass">80%</strong></span>
+              <input id="rngGlass" type="range" min="0.35" max="0.95" step="0.02" value="0.80">
+            </label>
+            <button type="button" class="pulse-btn" id="shaderPulseBtn">PULSE ✦</button>
+          </div>
+        </div>
+        <div class="win-resize" aria-hidden="true"></div>
+      </section>
+
+      <!-- WINDOW 5: CONTACT.TG -->
+      <section class="os-win is-closed" data-win="contact" aria-label="Связь">
+        <div class="win-bar">
+          <div class="win-bar-left">
+            <span class="win-led" aria-hidden="true"></span>
+            <span class="win-title">~/contact.tg</span>
+          </div>
+          <div class="win-controls">
+            <button type="button" class="win-ctrl" data-win-min aria-label="Свернуть">_</button>
+            <button type="button" class="win-ctrl" data-win-max aria-label="Развернуть">□</button>
+            <button type="button" class="win-ctrl is-close" data-win-close aria-label="Закрыть">×</button>
+          </div>
+        </div>
+        <div class="win-body contact-body">
+          <div class="contact-top">
+            <a href="https://t.me/detrra" target="_blank" rel="noopener noreferrer" class="contact-handle">@detrra</a>
+            <div style="display:flex;gap:8px;">
+              <button type="button" class="btn-ghost" data-copy-tg>Скопировать</button>
+              <a href="https://github.com/detralattteee" target="_blank" rel="noopener noreferrer" class="btn-ghost">GitHub ↗</a>
+            </div>
+          </div>
+          <div class="topic-chips" role="group" aria-label="Тема">
+            <button type="button" class="topic-chip" data-topic="Бот автозаписи (от 15 000 ₽)" aria-pressed="false">Бот · 15к</button>
+            <button type="button" class="topic-chip is-active" data-topic="Сайт с нуля (от 20 000 ₽)" aria-pressed="true">Сайт · 20к</button>
+            <button type="button" class="topic-chip" data-topic="Сайт + боты + мини-CRM (от 30 000 ₽)" aria-pressed="false">Сайт + CRM · 30к</button>
+            <button type="button" class="topic-chip" data-topic="Другая задача" aria-pressed="false">Другое</button>
+          </div>
+          <input id="quickNote" class="brief-input" type="text" placeholder="Например: сайт для барбершопа или бот записи в TG" aria-label="Коротко о проекте">
+          <div class="brief-foot">
+            <span class="chip-mono">обычно отвечаю за 10–15 минут</span>
+            <a id="quickSendBtn" href="https://t.me/detrra" target="_blank" rel="noopener noreferrer" class="btn-bone">Открыть в Telegram ↗</a>
+          </div>
+        </div>
+        <div class="win-resize" aria-hidden="true"></div>
+      </section>
+    </main>
+
+    <!-- BOTTOM OS DOCK -->
+    <footer class="dock-wrap">
+      <div class="dock" role="toolbar" aria-label="Приложения detraOS">
+        <button type="button" class="dock-app" data-app-launch="profile">profile.md</button>
+        <button type="button" class="dock-app" data-app-launch="projects">projects</button>
+        <button type="button" class="dock-app" data-app-launch="terminal">eye.ascii</button>
+        <button type="button" class="dock-app" data-app-launch="shader">shader.glsl</button>
+        <span class="dock-sep" aria-hidden="true"></span>
+        <button type="button" class="dock-app" data-app-launch="contact">@detrra</button>
+      </div>
+    </footer>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="./assets/portfolio.js" defer></script>
+</body>
+</html>
